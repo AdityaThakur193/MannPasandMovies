@@ -180,7 +180,7 @@
 .message.error {
   background: rgba(199, 84, 80, 0.08);
   border: 1px solid var(--error);
-  color: var(--error);
+  color: var(--error-text);
 }
 
 /* Form */
@@ -384,7 +384,7 @@
 
 .icon-btn.delete-btn:hover {
   background: rgba(199, 84, 80, 0.12);
-  color: var(--error);
+  color: var(--error-text);
 }
 
 .review-item .review-header {

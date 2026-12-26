@@ -2,32 +2,21 @@ import { useEffect, useState } from 'react';
 import { Target, Search } from 'lucide-react';
 import { useMovie } from '../context/MovieContext';
 import { useNavigate } from 'react-router-dom';
-import { getMovieDetails, getSimilarMovies, TMDB_IMAGE_BASE } from '../services/tmdbService';
+import { getSimilarMovies } from '../services/tmdbService';
 import MovieCard from '../components/MovieCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import '../styles/Recommendations.css';
 
 const Recommendations = () => {
   const navigate = useNavigate();
-  const { likedMovies } = useMovie();
+  const { likedMovies, loading: loadingLikes } = useMovie();
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadRecommendations();
-  }, [likedMovies]);
-
-  useEffect(() => {
-    // Apply saved theme from localStorage
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'light') {
-      document.body.classList.remove('dark-mode');
-      document.body.classList.add('light-mode');
-    } else {
-      document.body.classList.remove('light-mode');
-      document.body.classList.add('dark-mode');
-    }
-  }, []);
+    // Once per visit: liking a movie here should not reload the page under the visitor
+    if (!loadingLikes) loadRecommendations();
+  }, [loadingLikes]);
 
   const loadRecommendations = async () => {
     if (likedMovies.length === 0) {
@@ -39,7 +28,7 @@ const Recommendations = () => {
     try {
       // Get similar movies for each liked movie
       const similarPromises = likedMovies
-        .slice(0, 5) // Limit to 5 liked movies for performance
+        .slice(-5) // The 5 newest likes: recent taste, and few requests
         .map(movie => getSimilarMovies(movie.movieId).catch(() => ({ results: [] })));
       
       const similarResults = await Promise.all(similarPromises);

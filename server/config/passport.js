@@ -12,7 +12,7 @@ const getCallbackURL = () => {
     return `${baseUrl}/api/auth/google/callback`;
   }
   // In development, use localhost with current port
-  const port = process.env.PORT || 5000;
+  const port = process.env.PORT || 5001;
   return `http://localhost:${port}/api/auth/google/callback`;
 };
 

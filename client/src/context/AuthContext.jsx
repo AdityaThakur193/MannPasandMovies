@@ -14,27 +14,35 @@ export const useAuth = () => {
   return context;
 };
 
+let googleLoginFailed = false;
+
+// Google login returns with ?token= or ?auth=failed. Take them out of the address before the
+// router reads it, so a token never stays in a link. Safe to call more than once.
+const takeLoginFromUrl = () => {
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get('token');
+  const failed = url.searchParams.get('auth') === 'failed';
+  if (!token && !failed) return;
+
+  if (token) {
+    localStorage.setItem('token', token);
+    localStorage.removeItem('user');
+  }
+  googleLoginFailed = failed;
+  ['token', 'auth', 'reason'].forEach((name) => url.searchParams.delete(name));
+  window.history.replaceState({}, document.title, `${url.pathname}${url.search}`);
+};
+
 export const AuthProvider = ({ children }) => {
+  const [authError, setAuthError] = useState(() => {
+    takeLoginFromUrl();
+    return googleLoginFailed ? 'Google login did not finish. Please try again.' : '';
+  });
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const init = async () => {
-      // Google login returns here with a token in the URL. Use it before anything else:
-      // an older, expired token would trigger a redirect and lose it.
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlToken = urlParams.get('token');
-      if (urlToken) {
-        localStorage.setItem('token', urlToken);
-        localStorage.removeItem('user');
-      }
-      if (urlParams.get('auth') === 'failed') {
-        console.error('Google authentication failed');
-      }
-      if (urlToken || urlParams.has('auth')) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-
       const token = localStorage.getItem('token');
       let parsedUser = null;
       try {
@@ -95,13 +103,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const googleLogin = () => {
-    // Redirect to backend Google OAuth route
-    // Remove /api from the URL since the OAuth route is at /api/auth/google
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-    const BASE_URL = API_URL.replace('/api', '');
-    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+    const returnTo = `${window.location.pathname}${window.location.search}`;
     const params = new URLSearchParams({ returnTo });
-    window.location.href = `${BASE_URL}/api/auth/google?${params.toString()}`;
+    window.location.href = `${API_URL}/auth/google?${params.toString()}`;
   };
 
   const updateUser = async (userData) => {
@@ -128,6 +133,11 @@ export const AuthProvider = ({ children }) => {
     logout,
     googleLogin,
     updateUser,
+    authError,
+    clearAuthError: () => {
+      googleLoginFailed = false;
+      setAuthError('');
+    },
     isAuthenticated: !!user,
   };
 

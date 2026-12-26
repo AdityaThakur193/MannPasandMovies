@@ -13,10 +13,12 @@ export const useMovie = () => {
 };
 
 export const MovieProvider = ({ children }) => {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [likedMovies, setLikedMovies] = useState([]);
   const [watchlist, setWatchlist] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  // True from the very first moment, so pages never flash "0 movies" before the lists arrive
+  const loading = isAuthenticated && !loaded;
 
   // Load user's liked movies and watchlist
   useEffect(() => {
@@ -25,11 +27,11 @@ export const MovieProvider = ({ children }) => {
     } else {
       setLikedMovies([]);
       setWatchlist([]);
+      setLoaded(false);
     }
   }, [isAuthenticated]);
 
   const loadUserData = async () => {
-    setLoading(true);
     try {
       const [liked, watch] = await Promise.all([
         movieService.getLikedMovies(),
@@ -42,7 +44,7 @@ export const MovieProvider = ({ children }) => {
       setLikedMovies([]);
       setWatchlist([]);
     } finally {
-      setLoading(false);
+      setLoaded(true);
     }
   };
 

@@ -48,7 +48,7 @@
 }
 
 .close-modal-btn:hover {
-  color: var(--error);
+  color: var(--error-text);
 }
 
 .auth-form h2 {
@@ -133,7 +133,7 @@
 .error-message {
   background: rgba(199, 84, 80, 0.08);
   border: 1px solid var(--error);
-  color: var(--error);
+  color: var(--error-text);
   padding: 0.65rem;
   border-radius: var(--radius-md);
   margin-bottom: 0.75rem;

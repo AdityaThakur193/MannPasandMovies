@@ -18,14 +18,11 @@ const MovieCard = ({ movie, onMovieClick, onShowLoginPrompt, genres = [], index 
   const handleLike = async (e) => {
     e.stopPropagation();
     if (!isAuthenticated) {
-      if (onShowLoginPrompt) {
-        onShowLoginPrompt();
-      } else {
-        alert('Please login to like movies');
-      }
+      onShowLoginPrompt?.();
       return;
     }
-    await toggleLike(movieData);
+    const result = await toggleLike(movieData);
+    if (result?.error) alert(result.error);
   };
 
   // Convert genre IDs to genre names
@@ -74,7 +71,7 @@ const MovieCard = ({ movie, onMovieClick, onShowLoginPrompt, genres = [], index 
       </button>
 
       <div className="movie-info">
-        <h2 className="movie-title">{movie.title}</h2>
+        <h3 className="movie-title">{movie.title}</h3>
         <div className="movie-meta">
           <span>{year}</span>
           {!isEditorsChoice && genreNames && genreNames !== 'Unknown' && (

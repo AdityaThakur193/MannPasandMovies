@@ -187,7 +187,7 @@
 }
 
 .error {
-  color: var(--error);
+  color: var(--error-text);
   font-weight: 600;
 }
 
@@ -207,7 +207,7 @@
 }
 
 .close-modal-btn:hover {
-  color: var(--error);
+  color: var(--error-text);
 }
 
 /* ═══ Responsive ═══ */

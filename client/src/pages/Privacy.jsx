@@ -39,7 +39,8 @@ const Privacy = () => (
         <h2>Cookies</h2>
         <p>
           We use a session token stored in your browser to keep you logged in. We do
-          not use tracking cookies or analytics cookies.
+          not use tracking cookies or analytics cookies. Trailers play from YouTube's
+          privacy-enhanced player, and YouTube may store data once you press play.
         </p>
       </section>
 

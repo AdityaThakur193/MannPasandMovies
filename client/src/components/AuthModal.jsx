@@ -6,7 +6,7 @@ import { useDialog } from '../hooks/useDialog';
 import '../styles/AuthModal.css';
 
 const AuthModal = ({ mode, onClose, onSwitchMode }) => {
-  const { login, register, googleLogin } = useAuth();
+  const { login, register, googleLogin, authError } = useAuth();
   const dialogRef = useDialog(onClose);
   const [formData, setFormData] = useState({
     name: '',
@@ -14,7 +14,7 @@ const AuthModal = ({ mode, onClose, onSwitchMode }) => {
     password: '',
     confirmPassword: '',
   });
-  const [error, setError] = useState('');
+  const [error, setError] = useState(authError || '');
   const [loading, setLoading] = useState(false);
 
   // Prevent body scroll when modal is open
@@ -162,7 +162,7 @@ const AuthModal = ({ mode, onClose, onSwitchMode }) => {
             
             <p className="auth-switch">
               Don't have an account?{' '}
-              <button className="link-btn" onClick={() => onSwitchMode('register')}>Sign up</button>
+              <button className="link-btn" onClick={() => { setError(''); onSwitchMode('register'); }}>Sign up</button>
             </p>
           </div>
         ) : (
@@ -255,7 +255,7 @@ const AuthModal = ({ mode, onClose, onSwitchMode }) => {
             
             <p className="auth-switch">
               Already have an account?{' '}
-              <button className="link-btn" onClick={() => onSwitchMode('login')}>Sign in</button>
+              <button className="link-btn" onClick={() => { setError(''); onSwitchMode('login'); }}>Sign in</button>
             </p>
           </div>
         )}

@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import { useEffect } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { MovieProvider } from './context/MovieContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -35,9 +35,15 @@ function AppContent() {
     scrollToTop,
     openAuthModal,
   } = useUI();
+  const { authError, clearAuthError } = useAuth();
+
+  // Google login came back with a problem: say so in the login pop-up
+  useEffect(() => {
+    if (authError) openAuthModal('login');
+  }, [authError]);
 
   return (
-    <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <Router>
       <ScrollToTop />
       <div className="app">
         <Navbar 
@@ -101,7 +107,7 @@ function AppContent() {
         {showAuthModal && (
           <AuthModal
             mode={authMode}
-            onClose={closeAuthModal}
+            onClose={() => { closeAuthModal(); clearAuthError(); }}
             onSwitchMode={setAuthMode}
           />
         )}

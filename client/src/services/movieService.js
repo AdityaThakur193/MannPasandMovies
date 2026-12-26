@@ -48,10 +48,16 @@ export const getUserReviews = async () => {
   return response.data.reviews || response.data;
 };
 
-// Save a search term
+// Recent searches, newest first
+export const getSearchHistory = async () => {
+  const response = await api.get('/users/search-history');
+  return response.data.searchHistory || [];
+};
+
+// Save a search term and return the updated list
 export const saveSearchTerm = async (searchTerm) => {
   const response = await api.post('/users/search-history', { searchTerm });
-  return response.data;
+  return response.data.searchHistory || [];
 };
 
 // Create review

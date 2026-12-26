@@ -172,7 +172,7 @@
 
 .heart {
   display: inline-block;
-  color: var(--error);
+  color: var(--error-text);
 }
 
 .footer-bottom-right {

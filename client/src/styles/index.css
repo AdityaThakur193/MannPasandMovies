@@ -27,6 +27,7 @@ html {
 
   /* Functional */
   --error: #c75450;
+  --error-text: #e88b87; /* readable on dark surfaces */
   --success: #5a9e6f;
   --warning: #d4a053;
 
@@ -92,6 +93,7 @@ body {
 }
 
 body.light-mode {
+  --error-text: #a83632;
   --bg-deep: #f6f5f1;
   --bg-base: #efeee9;
   --bg-raised: #ffffff;

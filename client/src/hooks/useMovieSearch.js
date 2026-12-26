@@ -1,21 +1,27 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { searchMovies } from '../services/tmdbService';
-import { saveSearchTerm } from '../services/movieService';
+import { getSearchHistory, saveSearchTerm } from '../services/movieService';
 
-export const useMovieSearch = (onSearchTriggered) => {
+export const useMovieSearch = (initialQuery = '') => {
   const { user } = useAuth();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [searchHistory, setSearchHistory] = useState([]);
   const [showSearchHistory, setShowSearchHistory] = useState(false);
   const [movieSuggestions, setMovieSuggestions] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
 
+  // Recent searches belong to the account, so they follow the user and not the browser
   useEffect(() => {
-    // Load search history from localStorage
-    const history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
-    setSearchHistory(history);
-  }, []);
+    let stale = false;
+    setSearchHistory([]);
+    if (user?.id) {
+      getSearchHistory()
+        .then((history) => { if (!stale) setSearchHistory(history); })
+        .catch((error) => console.error('Error loading search history:', error));
+    }
+    return () => { stale = true; };
+  }, [user?.id]);
 
   // Fetch movie suggestions as user types
   useEffect(() => {
@@ -45,37 +51,22 @@ export const useMovieSearch = (onSearchTriggered) => {
     };
   }, [searchQuery]);
 
-  const performSearch = (query) => {
+  const rememberSearch = (query) => {
     const trimmed = query.trim();
-    if (!trimmed) return;
-
-    // Save to search history (both localStorage and backend if authenticated)
-    const newHistory = [trimmed, ...searchHistory.filter(q => q !== trimmed)].slice(0, 5);
-    setSearchHistory(newHistory);
-    localStorage.setItem('searchHistory', JSON.stringify(newHistory));
-
-    // Save to backend if user is authenticated
-    if (user) {
-      // Not awaited: results should not wait for this
-      saveSearchTerm(trimmed).catch((error) => {
-        console.error('Error saving search to backend:', error);
-      });
-    }
-
-    if (onSearchTriggered) {
-      onSearchTriggered(trimmed);
-    }
+    if (!user || !trimmed) return;
+    saveSearchTerm(trimmed)
+      .then(setSearchHistory)
+      .catch((error) => console.error('Error saving search:', error));
   };
 
   return {
     searchQuery,
     setSearchQuery,
     searchHistory,
-    setSearchHistory,
     showSearchHistory,
     setShowSearchHistory,
     movieSuggestions,
     loadingSuggestions,
-    performSearch,
+    rememberSearch,
   };
 };

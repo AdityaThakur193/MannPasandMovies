@@ -133,6 +133,61 @@ it('drops the old password and sessions when Google proves who owns the email', 
   await request(app).get('/api/auth/me').set({ Authorization: `Bearer ${generateToken(linked)}` }).expect(200);
 });
 
+describe('Google login', () => {
+  const passport = require('passport');
+  let user;
+
+  // Stands in for Google: sends the visitor away, and signs in the test user on return
+  beforeEach(async () => {
+    process.env.CLIENT_URL = 'http://site.test';
+    ({ user } = await signIn());
+    passport.use('google', {
+      name: 'google',
+      authenticate(req, options) {
+        if (req.query.code) this.success(user);
+        else this.redirect(`http://google.test/?state=${encodeURIComponent(options.state)}`);
+      }
+    });
+  });
+  afterEach(() => passport.unuse('google'));
+
+  const start = async (returnTo) => {
+    const res = await request(app).get('/api/auth/google').query({ returnTo }).expect(302);
+    return {
+      state: new URL(res.headers.location).searchParams.get('state'),
+      cookie: res.headers['set-cookie'][0].split(';')[0]
+    };
+  };
+  const finish = async (state, cookie) => {
+    const req = request(app).get('/api/auth/google/callback').query({ code: 'x', state });
+    if (cookie) req.set('Cookie', `other=1; ${cookie}`);
+    return new URL((await req.expect(302)).headers.location);
+  };
+
+  it('returns to the page it started from, with a working token', async () => {
+    const { state, cookie } = await start('/movie/2?x=a%26b');
+    const url = await finish(state, cookie);
+    expect(url.origin + url.pathname).toBe('http://site.test/movie/2');
+    expect(url.searchParams.get('x')).toBe('a&b');
+    await request(app).get('/api/auth/me').set({ Authorization: `Bearer ${url.searchParams.get('token')}` }).expect(200);
+  });
+
+  it('refuses a login that another browser started', async () => {
+    const mine = await start('/');
+    const theirs = await start('/');
+    for (const cookie of [undefined, mine.cookie]) {
+      const url = await finish(theirs.state, cookie);
+      expect(url.searchParams.get('auth')).toBe('failed');
+      expect(url.searchParams.has('token')).toBe(false);
+    }
+  });
+
+  it.each(['//evil.test', '/\\evil.test', 'http://evil.test', ''])('never sends the token to another site (%s)', async (returnTo) => {
+    const { state, cookie } = await start(returnTo);
+    expect((await finish(state, cookie)).origin).toBe('http://site.test');
+  });
+});
+
 it('keeps an apostrophe in a name', async () => {
   const res = await request(app).post('/api/auth/register')
     .send({ name: "Conan O'Brien", email: 'c@example.com', password: PASSWORD }).expect(201);

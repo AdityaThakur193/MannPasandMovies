@@ -41,48 +41,6 @@ describe('AuthModal Component', () => {
       expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument();
     });
 
-    it.skip('should show validation error for empty email', async () => {
-      // This test relies on HTML5 validation (required attribute), not custom error messages
-      renderAuthModal('login');
-      
-      const loginBtn = screen.getByRole('button', { name: /login/i });
-      fireEvent.click(loginBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText(/email is required/i)).toBeInTheDocument();
-      });
-    });
-
-    it.skip('should show validation error for invalid email format', async () => {
-      // This test relies on HTML5 validation (type="email"), not custom error messages
-      renderAuthModal('login');
-      
-      const emailInput = screen.getByPlaceholderText(/email/i);
-      fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
-      
-      const loginBtn = screen.getByRole('button', { name: /login/i });
-      fireEvent.click(loginBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText(/valid email/i)).toBeInTheDocument();
-      });
-    });
-
-    it.skip('should show validation error for empty password', async () => {
-      // This test relies on HTML5 validation (required attribute), not custom error messages
-      renderAuthModal('login');
-      
-      const emailInput = screen.getByPlaceholderText(/email/i);
-      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-      
-      const loginBtn = screen.getByRole('button', { name: /login/i });
-      fireEvent.click(loginBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText(/password is required/i)).toBeInTheDocument();
-      });
-    });
-
     it('should call login service with correct credentials', async () => {
       mockLogin.mockResolvedValue({
         success: true
@@ -138,26 +96,6 @@ describe('AuthModal Component', () => {
       expect(screen.getByPlaceholderText(/email/i)).toBeInTheDocument();
       expect(screen.getByPlaceholderText(/password/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /create account/i })).toBeInTheDocument();
-    });
-
-    it.skip('should show validation error for empty name', async () => {
-      // Component shows error but HTML5 required attribute prevents form submission
-      renderAuthModal('register');
-      
-      const emailInput = screen.getByPlaceholderText(/email/i);
-      const passwordInput = screen.getByPlaceholderText(/Min 8 chars/i);
-      const confirmPasswordInput = screen.getByPlaceholderText(/Confirm your password/i);
-      
-      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-      fireEvent.change(passwordInput, { target: { value: 'Password123!' } });
-      fireEvent.change(confirmPasswordInput, { target: { value: 'Password123!' } });
-      
-      const signupBtn = screen.getByRole('button', { name: /create account/i });
-      fireEvent.click(signupBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText(/please fill in all fields/i)).toBeInTheDocument();
-      });
     });
 
     it('should show validation error for short password', async () => {
@@ -238,17 +176,6 @@ describe('AuthModal Component', () => {
       
       expect(screen.getByRole('dialog')).toBeInTheDocument();
       expect(screen.getByLabelText(/close/i)).toBeInTheDocument();
-    });
-
-    it('should trap focus within modal', () => {
-      renderAuthModal('login');
-      
-      const modal = screen.getByRole('dialog');
-      expect(modal).toBeInTheDocument();
-      
-      // First focusable element should be close button
-      const closeBtn = screen.getByLabelText(/close/i);
-      expect(document.activeElement).toBeTruthy();
     });
   });
 });

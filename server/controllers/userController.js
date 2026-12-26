@@ -180,7 +180,6 @@ exports.getUserStats = catchAsync(async (req, res) => {
     totalWatchlist: user.watchlist.length,
     totalReviews: reviews.length,
     averageRating: parseFloat(avgRating.toFixed(1)),
-    favoriteGenres: [],
     memberSince: user.createdAt
   });
 });

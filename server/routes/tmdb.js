@@ -6,7 +6,6 @@ const tmdbController = require('../controllers/tmdbController');
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 
 if (!TMDB_API_KEY) {
-  // eslint-disable-next-line no-console
   console.warn('⚠️ TMDB_API_KEY is not set. /api/tmdb routes will fail until configured.');
 }
 

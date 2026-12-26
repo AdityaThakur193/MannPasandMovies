@@ -889,3 +889,16 @@ body.light-mode .provider-card:hover { border-color: var(--primary-dark); }
 body.light-mode .no-providers { background: #f8fafc; border-color: #e2e8f0; }
 body.light-mode .no-providers p { color: #475569; }
 body.light-mode .no-reviews { color: #94a3b8; }
+
+.action-error {
+  margin-top: 0.75rem;
+  color: var(--error-text);
+}
+
+.provider-credit {
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.provider-credit a { text-decoration: underline; }

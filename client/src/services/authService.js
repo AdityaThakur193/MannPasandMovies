@@ -30,6 +30,7 @@ export const getCurrentUser = async () => {
 export const logout = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
+  localStorage.removeItem('searchHistory'); // left behind by older versions
 };
 
 // Get user profile

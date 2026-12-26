@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
@@ -37,61 +38,54 @@ router.post('/login', loginLimiter, [
 // @route   GET /api/auth/me
 router.get('/me', auth, authController.getMe);
 
+// Ties a Google login to the browser that started it. Without this, someone could send a
+// visitor a finished login link and sign them in to the wrong account.
+const NONCE_COOKIE = 'google_login';
+const cookieOptions = (req) => ({
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: req.secure,
+  path: '/api/auth/google'
+});
+
+// Only paths on our own site: "/x" is fine, "//evil.com" is not
+const safePath = (path) => (typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/');
+
+const clientUrl = (path, params) => {
+  const url = new URL(path, process.env.CLIENT_URL);
+  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+  return url.toString();
+};
+
 // @route   GET /api/auth/google
 router.get('/google', (req, res, next) => {
-  const rawReturnTo = req.query.returnTo;
-  let returnTo = '/';
+  const nonce = crypto.randomBytes(16).toString('hex');
+  res.cookie(NONCE_COOKIE, nonce, { ...cookieOptions(req), maxAge: 10 * 60 * 1000 });
 
-  if (typeof rawReturnTo === 'string' && rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//')) {
-    returnTo = rawReturnTo;
-  }
-
-  const state = encodeURIComponent(returnTo);
   passport.authenticate('google', {
     scope: ['profile', 'email'],
-    state
+    state: `${nonce}.${safePath(req.query.returnTo)}`
   })(req, res, next);
 });
 
 // @route   GET /api/auth/google/callback
 router.get('/google/callback', (req, res, next) => {
-  passport.authenticate('google', { session: false }, (err, user) => {
-    const rawState = typeof req.query.state === 'string' ? req.query.state : '/';
-    let returnTo = '/';
+  const state = typeof req.query.state === 'string' ? req.query.state : '';
+  const dot = state.indexOf('.');
+  const returnTo = safePath(state.slice(dot + 1));
+  const cookie = new RegExp(`(?:^|; )${NONCE_COOKIE}=([0-9a-f]{32})(?:;|$)`).exec(req.headers.cookie || '');
+  res.clearCookie(NONCE_COOKIE, cookieOptions(req));
 
-    try {
-      const decoded = decodeURIComponent(rawState);
-      if (decoded.startsWith('/') && !decoded.startsWith('//')) {
-        returnTo = decoded;
-      }
-    } catch (decodeError) {
-      console.warn('Failed to decode OAuth state:', decodeError);
+  if (!cookie || state.slice(0, dot) !== cookie[1]) {
+    return res.redirect(clientUrl(returnTo, { auth: 'failed' }));
+  }
+
+  return passport.authenticate('google', { session: false }, (err, user) => {
+    if (err || !user) {
+      if (err) console.error('Google callback error:', err.message);
+      return res.redirect(clientUrl(returnTo, { auth: 'failed' }));
     }
-
-    const redirectBase = `${process.env.CLIENT_URL}${returnTo}`;
-    const separator = returnTo.includes('?') ? '&' : '?';
-
-    if (err) {
-      console.error('Google callback error:', err);
-      const reason = encodeURIComponent(err.message || 'oauth_error');
-      return res.redirect(`${redirectBase}${separator}auth=failed&reason=${reason}`);
-    }
-
-    if (!user) {
-      return res.redirect(`${redirectBase}${separator}auth=failed&reason=no_user`);
-    }
-
-    try {
-      // Generate JWT token
-      const token = generateToken(user);
-
-      // Redirect to frontend with token
-      return res.redirect(`${redirectBase}${separator}token=${token}`);
-    } catch (error) {
-      console.error('Google callback error:', error);
-      const reason = encodeURIComponent(error.message || 'token_error');
-      return res.redirect(`${redirectBase}${separator}auth=failed&reason=${reason}`);
-    }
+    return res.redirect(clientUrl(returnTo, { token: generateToken(user) }));
   })(req, res, next);
 });
 

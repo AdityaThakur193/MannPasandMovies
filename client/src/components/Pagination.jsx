@@ -24,7 +24,7 @@ const Pagination = ({ currentPage, setCurrentPage, totalPages }) => {
   const { pages, start, end } = getPageNumbers();
 
   return (
-    <div className="pagination">
+    <nav className="pagination" aria-label="Pages">
       <button
         onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
         disabled={currentPage === 1}
@@ -47,6 +47,7 @@ const Pagination = ({ currentPage, setCurrentPage, totalPages }) => {
             key={page}
             onClick={() => setCurrentPage(page)}
             className={`page-btn ${currentPage === page ? 'active' : ''}`}
+            aria-current={currentPage === page ? 'page' : undefined}
           >
             {page}
           </button>
@@ -69,7 +70,7 @@ const Pagination = ({ currentPage, setCurrentPage, totalPages }) => {
       >
         Next →
       </button>
-    </div>
+    </nav>
   );
 };
 

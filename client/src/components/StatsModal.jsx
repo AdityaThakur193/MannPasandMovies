@@ -17,16 +17,6 @@ const StatsModal = ({ onClose }) => {
     
     // Prevent body scroll when modal is open
     document.body.style.overflow = 'hidden';
-    
-    // Apply saved theme from localStorage
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'light') {
-      document.body.classList.remove('dark-mode');
-      document.body.classList.add('light-mode');
-    } else {
-      document.body.classList.remove('light-mode');
-      document.body.classList.add('dark-mode');
-    }
 
     return () => {
       document.body.style.overflow = 'unset';
@@ -108,17 +98,6 @@ const StatsModal = ({ onClose }) => {
                 <div className="stat-label">Avg Rating</div>
               </div>
             </div>
-
-            {stats.favoriteGenres && stats.favoriteGenres.length > 0 && (
-              <div className="favorite-genres">
-                <h3 className="section-title">Your Favorite Genres</h3>
-                <div className="genre-list">
-                  {stats.favoriteGenres.map((genre) => (
-                    <span key={genre} className="genre-tag">{genre}</span>
-                  ))}
-                </div>
-              </div>
-            )}
 
             <div className="account-info">
               <h3 className="section-title">Account Info</h3>

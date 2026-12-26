@@ -17,6 +17,7 @@ import {
 import { Star, Heart, BookmarkPlus, BookmarkCheck, PlayCircle, Tv2, PenLine } from 'lucide-react';
 import { useMovie } from '../context/MovieContext';
 import { useAuth } from '../context/AuthContext';
+import { useUI } from '../context/UIContext';
 import ReviewForm from '../components/ReviewForm';
 import ReviewList from '../components/ReviewList';
 import { getRegion, getRegionName } from '../utils/region';
@@ -33,6 +34,7 @@ const optional = (request, fallback) => request.catch((error) => {
 const MovieDetails = () => {
   const { id } = useParams();
   const { isAuthenticated, user } = useAuth();
+  const { openAuthModal } = useUI();
   const { isMovieLiked, isInWatchlist, toggleLike, toggleWatchlist } = useMovie();
   
   const [movie, setMovie] = useState(null);
@@ -42,6 +44,9 @@ const MovieDetails = () => {
   const [reviews, setReviews] = useState([]);
   const [providers, setProviders] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [reviewError, setReviewError] = useState('');
   
   const [reviewForm, setReviewForm] = useState({ rating: 5, review: '' });
   const [editingReview, setEditingReview] = useState(null);
@@ -50,12 +55,24 @@ const MovieDetails = () => {
   const currentUserId = user?.id;
 
   useEffect(() => {
-    loadMovieData();
+    let stale = false; // a slower, earlier movie must not replace this one
+    loadMovieData(() => stale);
+    return () => { stale = true; };
   }, [id]);
 
-  const loadMovieData = async () => {
+  const closeReviewForm = () => {
+    setShowReviewForm(false);
+    setEditingReview(null);
+    setReviewError('');
+    setReviewForm({ rating: 5, review: '' });
+  };
+
+  const loadMovieData = async (isStale) => {
     setLoading(true);
     setMovie(null);
+    setLoadError('');
+    setActionError('');
+    closeReviewForm();
     try {
       const [movieData, videos, credits, similarMovies, movieReviews, watchProviders] = await Promise.all([
         getMovieDetails(id),
@@ -66,7 +83,9 @@ const MovieDetails = () => {
         optional(getMovieProviders(id), { results: {} }),
       ]);
 
+      if (isStale()) return;
       setMovie(movieData);
+      document.title = `${movieData.title} | MannPasandMovies`;
       setCast(credits.cast.slice(0, 10));
       setSimilar(similarMovies.results.slice(0, 6));
       setReviews(Array.isArray(movieReviews) ? movieReviews : []);
@@ -78,9 +97,11 @@ const MovieDetails = () => {
       );
       setTrailer(youtubeTrailer);
     } catch (error) {
+      if (isStale()) return;
       console.error('Error loading movie data:', error);
+      setLoadError(error.response?.status === 404 ? 'Movie not found' : 'Could not load this movie. Please try again.');
     } finally {
-      setLoading(false);
+      if (!isStale()) setLoading(false);
     }
   };
 
@@ -92,34 +113,31 @@ const MovieDetails = () => {
 
   const handleLike = async () => {
     if (!isAuthenticated) {
-      alert('Please login to like movies');
+      openAuthModal('login');
       return;
     }
-    await toggleLike(movieData);
+    const result = await toggleLike(movieData);
+    setActionError(result?.error || '');
   };
 
   const handleWatchlist = async () => {
     if (!isAuthenticated) {
-      alert('Please login to add to watchlist');
+      openAuthModal('login');
       return;
     }
-    await toggleWatchlist(movieData);
+    const result = await toggleWatchlist(movieData);
+    setActionError(result?.error || '');
   };
 
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      alert('Please login to write a review');
+      openAuthModal('login');
       return;
     }
 
-    if (reviewForm.rating < 1 || reviewForm.rating > 5) {
-      alert('Rating must be between 1 and 5 stars');
-      return;
-    }
-
-    if (!reviewForm.review || reviewForm.review.trim().length === 0) {
-      alert('Please write a review');
+    if (!reviewForm.review?.trim()) {
+      setReviewError('Please write a few words first.');
       return;
     }
 
@@ -153,12 +171,10 @@ const MovieDetails = () => {
         };
         setReviews(prev => [reviewToAdd, ...prev]);
       }
-      setReviewForm({ rating: 5, review: '' });
-      setEditingReview(null);
-      setShowReviewForm(false);
+      closeReviewForm();
     } catch (error) {
       console.error('Error submitting review:', error);
-      alert(error.response?.data?.message || 'Failed to submit review');
+      setReviewError(error.response?.data?.message || 'Could not save your review. Please try again.');
     }
   };
 
@@ -170,13 +186,13 @@ const MovieDetails = () => {
       setReviews(prev => prev.filter(r => r._id !== reviewId));
     } catch (error) {
       console.error('Error deleting review:', error);
-      alert('Failed to delete review');
+      setReviewError('Could not delete your review. Please try again.');
     }
   };
 
   const handleEditClick = (review) => {
     setEditingReview(review);
-    setReviewForm({ rating: review.rating, review: review.review });
+    setReviewForm({ rating: review.rating, review: review.review || '' });
     setShowReviewForm(true);
   };
 
@@ -185,8 +201,15 @@ const MovieDetails = () => {
   }
 
   if (!movie) {
-    return <div className="error-screen">Movie not found</div>;
+    return (
+      <div className="empty-state">
+        <h1>{loadError || 'Movie not found'}</h1>
+        <Link to="/" className="browse-btn">Back to Home</Link>
+      </div>
+    );
   }
+
+  const ownReview = reviews.find((review) => currentUserId && review.user?._id === currentUserId);
 
   return (
     <div className="movie-details">
@@ -218,8 +241,8 @@ const MovieDetails = () => {
               <span className="rating">
                 <Star size={18} strokeWidth={2.4} aria-hidden="true" /> {movie.vote_average?.toFixed(1)}
               </span>
-              <span>{movie.release_date?.split('-')[0]}</span>
-              <span>{movie.runtime} min</span>
+              {movie.release_date && <span>{movie.release_date.split('-')[0]}</span>}
+              {movie.runtime > 0 && <span>{movie.runtime} min</span>}
             </div>
 
             <div className="movie-genres">
@@ -250,10 +273,11 @@ const MovieDetails = () => {
                 )}
               </button>
             </div>
+            {actionError && <p className="action-error" role="alert">{actionError}</p>}
 
             <div className="overview">
               <h3>Overview</h3>
-              <p>{movie.overview}</p>
+              <p>{movie.overview || 'No description available.'}</p>
             </div>
           </div>
         </div>
@@ -263,8 +287,8 @@ const MovieDetails = () => {
             <h2>Trailer</h2>
             <div className="trailer-container">
               <iframe
-                src={`https://www.youtube.com/embed/${trailer.key}?enablejsapi=1&origin=${window.location.origin}&playsinline=1`}
-                title="Movie Trailer"
+                src={`https://www.youtube-nocookie.com/embed/${trailer.key}?enablejsapi=1&origin=${window.location.origin}&playsinline=1`}
+                title={`Trailer for ${movie.title}`}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 loading="lazy"
@@ -294,7 +318,7 @@ const MovieDetails = () => {
                         ? `${TMDB_IMAGE_BASE}${actor.profile_path}`
                         : '/placeholder-person.svg'
                     }
-                    alt={`Photo of ${actor.name}`}
+                    alt=""
                     loading="lazy"
                   />
                   <div className="cast-info">
@@ -369,31 +393,34 @@ const MovieDetails = () => {
               <small>Check back later or search for theatrical releases</small>
             </div>
           )}
+          <p className="provider-credit">Availability data by <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a></p>
         </div>
 
         <div className="reviews-section">
           <div className="reviews-header">
             <h2>Reviews ({reviews.length})</h2>
-            {isAuthenticated && (
-              <button 
-                className="write-review-btn"
-                onClick={() => setShowReviewForm(!showReviewForm)}
-              >
-                <PenLine size={18} strokeWidth={2.4} aria-hidden="true" /> Write a Review
-              </button>
-            )}
+            <button
+              className="write-review-btn"
+              onClick={() => {
+                if (!isAuthenticated) openAuthModal('login');
+                else if (showReviewForm) closeReviewForm();
+                else if (ownReview) handleEditClick(ownReview);
+                else setShowReviewForm(true);
+              }}
+            >
+              <PenLine size={18} strokeWidth={2.4} aria-hidden="true" />{' '}
+              {isAuthenticated ? (ownReview ? 'Edit Your Review' : 'Write a Review') : 'Login to Write a Review'}
+            </button>
           </div>
+
+          {reviewError && <p className="action-error" role="alert">{reviewError}</p>}
 
           {showReviewForm && (
             <ReviewForm
               reviewForm={reviewForm}
               setReviewForm={setReviewForm}
               onSubmit={handleReviewSubmit}
-              onCancel={() => {
-                setShowReviewForm(false);
-                setEditingReview(null);
-                setReviewForm({ rating: 5, review: '' });
-              }}
+              onCancel={closeReviewForm}
               isEditing={!!editingReview}
             />
           )}

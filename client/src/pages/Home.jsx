@@ -7,12 +7,14 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import SearchBar from '../components/SearchBar';
 import FilterPanel from '../components/FilterPanel';
 import Pagination from '../components/Pagination';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
 import { useMovieSearch } from '../hooks/useMovieSearch';
 import { useDialog } from '../hooks/useDialog';
 import '../styles/Home.css';
+
+const MAX_PAGES = 500; // TMDB limit
 
 const Home = ({ onShowAuthModal }) => {
   const navigate = useNavigate();
@@ -23,19 +25,19 @@ const Home = ({ onShowAuthModal }) => {
   const [allMovies, setAllMovies] = useState([]); // Currently displayed movies
   const [editorsChoiceMovies, setEditorsChoiceMovies] = useState([]);
   const [genres, setGenres] = useState([]);
-  const [activeQuery, setActiveQuery] = useState(''); // The search being shown, if any
 
   // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
   const [totalAvailablePages, setTotalAvailablePages] = useState(1); // Actual total pages from TMDB
   const [totalResults, setTotalResults] = useState(0);
-  const MAX_PAGES = 500; // TMDB limit
 
-  // Filter states
-  const [filterGenre, setFilterGenre] = useState('');
-  const [filterYear, setFilterYear] = useState('');
-  const [filterRating, setFilterRating] = useState('');
-  const [sortOption, setSortOption] = useState('default');
+  // The search, filters and page live in the address, so Back, refresh and shared links keep them
+  const [params, setParams] = useSearchParams();
+  const activeQuery = params.get('q') || '';
+  const filterGenre = params.get('genre') || '';
+  const filterYear = params.get('year') || '';
+  const filterRating = params.get('rating') || '';
+  const sortOption = params.get('sort') || 'default';
+  const currentPage = Math.min(Math.max(Number.parseInt(params.get('page'), 10) || 1, 1), MAX_PAGES);
 
   // UI states
   const [loading, setLoading] = useState(true);
@@ -48,23 +50,6 @@ const Home = ({ onShowAuthModal }) => {
 
   const triggerAuthModal = onShowAuthModal || openAuthModal;
 
-  const hasFilters = Boolean(filterGenre || filterYear || filterRating || sortOption !== 'default');
-
-  const clearFilters = () => {
-    setFilterGenre('');
-    setFilterYear('');
-    setFilterRating('');
-    setSortOption('default');
-    setCurrentPage(1);
-  };
-
-  const handleSearchTriggered = (query) => {
-    // The same search can fire twice (Enter, then the typing delay): keep the page then
-    if (query === activeQuery) return;
-    clearFilters();
-    setActiveQuery(query);
-  };
-
   const {
     searchQuery,
     setSearchQuery,
@@ -73,16 +58,45 @@ const Home = ({ onShowAuthModal }) => {
     setShowSearchHistory,
     movieSuggestions,
     loadingSuggestions,
-    performSearch,
-  } = useMovieSearch(handleSearchTriggered);
+    rememberSearch,
+  } = useMovieSearch(activeQuery);
+
+  const hasFilters = Boolean(filterGenre || filterYear || filterRating || sortOption !== 'default');
+
+  // Empty values leave the address; typing replaces the entry so Back is not a step per letter
+  const updateParams = (changes, options) => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    });
+    return next;
+  }, options);
+
+  const setCurrentPage = (page) => {
+    const next = typeof page === 'function' ? page(currentPage) : page;
+    updateParams({ page: next > 1 ? String(next) : '' });
+  };
+
+  // The typing delay can fire after the address has moved on, so compare with the latest search
+  const latestQuery = useRef(activeQuery);
+  latestQuery.current = activeQuery;
+
+  const search = (query) => {
+    const trimmed = query.trim();
+    if (trimmed !== latestQuery.current) setParams(trimmed ? { q: trimmed } : {}, { replace: true });
+  };
 
   // TMDB cannot filter a text search, so choosing a filter leaves the search
-  const applyFilter = (setFilter) => (value) => {
+  const applyFilter = (key) => (value) => {
     setSearchQuery('');
-    setActiveQuery('');
-    setCurrentPage(1);
-    setFilter(value);
+    updateParams({ q: '', page: '', [key]: value === 'default' ? '' : String(value) });
   };
+
+  // Back, Forward and the Home link change the address: keep the search box in step
+  useEffect(() => {
+    if (searchQuery.trim() !== activeQuery) setSearchQuery(activeQuery);
+  }, [activeQuery]);
 
   // Genres and Editor's Choice load once
   useEffect(() => {
@@ -94,15 +108,7 @@ const Home = ({ onShowAuthModal }) => {
 
   // Search shortly after typing stops
   useEffect(() => {
-    const delaySearch = setTimeout(() => {
-      if (searchQuery.trim()) {
-        performSearch(searchQuery);
-      } else if (activeQuery) {
-        setActiveQuery('');
-        setCurrentPage(1);
-      }
-    }, 500);
-
+    const delaySearch = setTimeout(() => search(searchQuery), 500);
     return () => clearTimeout(delaySearch);
   }, [searchQuery]);
 
@@ -181,10 +187,13 @@ const Home = ({ onShowAuthModal }) => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    performSearch(searchQuery);
+    search(searchQuery);
+    rememberSearch(searchQuery);
+    setShowSearchHistory(false);
   };
 
   const handleMovieClick = (movieId) => {
+    if (activeQuery) rememberSearch(activeQuery);
     navigate(`/movie/${movieId}`);
   };
 
@@ -216,13 +225,13 @@ const Home = ({ onShowAuthModal }) => {
               <h2 id="login-prompt-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Lock size={20} strokeWidth={2.4} aria-hidden="true" /> Login Required
               </h2>
-              <p>Please login to view full movie details and access all features:</p>
+              <p>With a free account you can:</p>
               <ul className="feature-list">
                 {[ 
-                  'View complete movie information',
+                  'See full movie lists',
                   'Like and save movies',
                   'Add movies to your watchlist',
-                  'Write and read reviews',
+                  'Write reviews',
                   'Get personalized recommendations'
                 ].map((item) => (
                   <li key={item}>
@@ -258,25 +267,24 @@ const Home = ({ onShowAuthModal }) => {
           loadingSuggestions={loadingSuggestions}
           onSearchSubmit={handleSearch}
           onNavigateToMovie={handleMovieClick}
-          onSearchQueryTrigger={performSearch}
+          onSearchQueryTrigger={search}
           isAuthenticated={isAuthenticated}
         />
       </div>
 
       <FilterPanel
         filterGenre={filterGenre}
-        setFilterGenre={applyFilter(setFilterGenre)}
+        setFilterGenre={applyFilter('genre')}
         filterYear={filterYear}
-        setFilterYear={applyFilter(setFilterYear)}
+        setFilterYear={applyFilter('year')}
         filterRating={filterRating}
-        setFilterRating={applyFilter(setFilterRating)}
+        setFilterRating={applyFilter('rating')}
         sortOption={sortOption}
-        setSortOption={applyFilter(setSortOption)}
+        setSortOption={applyFilter('sort')}
         genres={genres}
         years={years}
         filterBarOpacity={filterBarOpacity}
-        isAuthenticated={isAuthenticated}
-        onClearFilters={clearFilters}
+        onClearFilters={() => setParams({})}
       />
 
       {!searchQuery && !activeQuery && !hasFilters && editorsChoiceMovies.length > 0 && (

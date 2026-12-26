@@ -14,7 +14,6 @@ const FilterPanel = ({
   genres,
   years,
   filterBarOpacity,
-  isAuthenticated,
   onClearFilters,
 }) => {
   return (
@@ -30,6 +29,7 @@ const FilterPanel = ({
       <div className="filter-group">
         <label htmlFor="filter-genre">Genre:</label>
         <FancySelect
+          id="filter-genre"
           ariaLabel="Filter movies by genre"
           value={filterGenre}
           onChange={setFilterGenre}
@@ -41,6 +41,7 @@ const FilterPanel = ({
       <div className="filter-group">
         <label htmlFor="filter-year">Year:</label>
         <FancySelect
+          id="filter-year"
           ariaLabel="Filter movies by release year"
           value={filterYear}
           onChange={setFilterYear}
@@ -52,6 +53,7 @@ const FilterPanel = ({
       <div className="filter-group">
         <label htmlFor="filter-rating">Rating:</label>
         <FancySelect
+          id="filter-rating"
           ariaLabel="Filter movies by rating"
           value={filterRating}
           onChange={setFilterRating}
@@ -69,6 +71,7 @@ const FilterPanel = ({
       <div className="filter-group">
         <label htmlFor="sort-option">Sort By:</label>
         <FancySelect
+          id="sort-option"
           ariaLabel="Sort movies"
           value={sortOption}
           onChange={setSortOption}
@@ -85,7 +88,7 @@ const FilterPanel = ({
         />
       </div>
 
-      {isAuthenticated && (filterGenre || filterYear || filterRating || sortOption !== 'default') && (
+      {(filterGenre || filterYear || filterRating || sortOption !== 'default') && (
         <button 
           className="clear-filters-btn"
           onClick={onClearFilters}
@@ -110,7 +113,6 @@ FilterPanel.propTypes = {
   genres: PropTypes.array.isRequired,
   years: PropTypes.array.isRequired,
   filterBarOpacity: PropTypes.number.isRequired,
-  isAuthenticated: PropTypes.bool.isRequired,
   onClearFilters: PropTypes.func.isRequired,
 };
 

@@ -78,7 +78,7 @@ mongoose.connect(mongoUri)
     try {
       console.log('📊 Database:', mongoose.connection.db.databaseName);
       console.log('🌐 Host:', mongoose.connection.host);
-    } catch (e) {
+    } catch {
       // In some environments accessing db metadata may fail early; still continue
       console.log('📊 Connected (could not read DB metadata)');
     }
@@ -115,7 +115,7 @@ app.get('/api/health', (req, res) => {
 app.use(errorHandler);
 
 // Start server
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 const HOST = '0.0.0.0'; // Listen on all network interfaces
 
 app.listen(PORT, HOST, () => {

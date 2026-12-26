@@ -15,7 +15,7 @@ beforeAll(async () => {
   process.env.MONGODB_URI = uri;
   // The driver loads os with import(), which Jest cannot run, so hand it over directly
   await mongoose.connect(uri, { runtimeAdapters: { os } });
-}, 30000);
+}, 10 * 60 * 1000); // the first run on a computer downloads MongoDB, which can take minutes
 
 // Cleanup after all tests
 afterAll(async () => {

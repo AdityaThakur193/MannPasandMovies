@@ -43,18 +43,6 @@ const Profile = () => {
     loadReviews();
   }, [user]);
 
-  useEffect(() => {
-    // Apply saved theme from localStorage
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'light') {
-      document.body.classList.remove('dark-mode');
-      document.body.classList.add('light-mode');
-    } else {
-      document.body.classList.remove('light-mode');
-      document.body.classList.add('dark-mode');
-    }
-  }, []);
-
   const loadReviews = async () => {
     try {
       const data = await getUserReviews();
@@ -153,7 +141,7 @@ const Profile = () => {
       await deleteReview(reviewId);
       setReviews(reviews.filter(r => r._id !== reviewId));
       setMessage('Review deleted successfully');
-    } catch (error) {
+    } catch {
       setMessage('Failed to delete review');
     }
   };
@@ -171,7 +159,7 @@ const Profile = () => {
       setReviews(reviews.map(r => r._id === editingReview._id ? editingReview : r));
       setEditingReview(null);
       setMessage('Review updated successfully');
-    } catch (error) {
+    } catch {
       setMessage('Failed to update review');
     }
   };

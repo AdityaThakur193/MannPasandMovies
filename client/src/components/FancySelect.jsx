@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
 const FancySelect = ({
+  id,
   options = [],
   value,
   onChange,
@@ -67,6 +68,11 @@ const FancySelect = ({
     }
   };
 
+  // Keep the highlighted option visible when moving through a long list with the keyboard
+  useEffect(() => {
+    if (isOpen) containerRef.current?.querySelector('.highlighted')?.scrollIntoView?.({ block: 'nearest' });
+  }, [isOpen, highlightedIndex]);
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (!containerRef.current) return;
@@ -86,13 +92,17 @@ const FancySelect = ({
     >
       <button
         type="button"
+        id={id}
+        role="combobox"
+        aria-controls={isOpen ? `${id}-list` : undefined}
+        aria-activedescendant={isOpen && highlightedIndex >= 0 ? `${id}-${highlightedIndex}` : undefined}
+        onBlur={() => setIsOpen(false)}
         className="fancy-select__button"
         onClick={handleOpenToggle}
         onKeyDown={handleKeyDown}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-label={ariaLabel || placeholder}
-        aria-disabled={disabled}
+        aria-label={`${ariaLabel || placeholder}: ${selectedOption ? selectedOption.label : placeholder}`}
         disabled={disabled}
       >
         <span className="fancy-select__value">
@@ -109,8 +119,10 @@ const FancySelect = ({
       {isOpen && (
         <ul
           className="fancy-select__list"
+          id={`${id}-list`}
           role="listbox"
-          aria-activedescendant={highlightedIndex >= 0 ? `fancy-opt-${highlightedIndex}` : undefined}
+          aria-label={ariaLabel || placeholder}
+          onMouseDown={(e) => e.preventDefault()}
         >
           {options.map((opt, index) => {
             const isSelected = String(opt.value) === String(value);
@@ -118,7 +130,7 @@ const FancySelect = ({
             return (
               <li
                 key={opt.value ?? opt.label}
-                id={`fancy-opt-${index}`}
+                id={`${id}-${index}`}
                 role="option"
                 aria-selected={isSelected}
                 className={`fancy-select__option ${isSelected ? 'selected' : ''} ${isHighlighted ? 'highlighted' : ''}`.trim()}

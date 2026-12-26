@@ -29,7 +29,7 @@ const auth = async (req, res, next) => {
     // Attach user to request
     req.user = user;
     next();
-  } catch (error) {
+  } catch {
     res.status(401).json({
       success: false,
       message: 'Token is not valid'

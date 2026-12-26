@@ -1,4 +1,4 @@
-import { Mail, Github, Linkedin, Twitter, Instagram } from 'lucide-react';
+import { Mail, Github, Linkedin } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import '../styles/Footer.css';
@@ -85,7 +85,7 @@ const Footer = ({ socialLinks = {} }) => {
         {/* Column 4: Connect */}
         <div className="footer-column">
           <h3 className="footer-column-title">Connect</h3>
-          <p className="footer-social-text">Follow us on social media</p>
+          <p className="footer-social-text">Get in touch</p>
           <div className="footer-social-icons">
             {socialIcons.map((social) => {
               const IconComponent = social.icon;
@@ -122,7 +122,8 @@ const Footer = ({ socialLinks = {} }) => {
         </div>
         <div className="footer-bottom-right">
           <p className="footer-powered">
-            Powered by <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB API</a>
+            Powered by <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB API</a>.
+            This product uses the TMDB API but is not endorsed or certified by TMDB.
           </p>
         </div>
       </div>
@@ -134,8 +135,6 @@ Footer.propTypes = {
   socialLinks: PropTypes.shape({
     github: PropTypes.string,
     linkedin: PropTypes.string,
-    twitter: PropTypes.string,
-    instagram: PropTypes.string,
     email: PropTypes.string
   })
 };

@@ -33,13 +33,13 @@ const requiredEnvVars = {
   },
   CLIENT_URL: {
     required: false,
-    default: 'http://localhost:5173',
+    default: 'http://localhost:3000',
     description: 'Frontend URL for OAuth redirects'
   },
   // Optional but recommended
   PORT: {
     required: false,
-    default: 5000,
+    default: 5001,
     validate: (value) => !isNaN(value) && value > 0 && value < 65536,
     description: 'Server port number'
   }
@@ -121,23 +121,6 @@ function validateEnv() {
   console.log('✅ Environment variables validated successfully');
 }
 
-/**
- * Gets environment configuration with defaults
- */
-function getConfig() {
-  return {
-    port: parseInt(process.env.PORT) || 5000,
-    mongoUri: process.env.MONGODB_URI,
-    jwtSecret: process.env.JWT_SECRET,
-    jwtExpiration: process.env.JWT_EXPIRATION || '30d',
-    nodeEnv: process.env.NODE_ENV || 'development',
-    isDevelopment: process.env.NODE_ENV === 'development',
-    isProduction: process.env.NODE_ENV === 'production',
-    isTest: process.env.NODE_ENV === 'test',
-  };
-}
-
 module.exports = {
   validateEnv,
-  getConfig,
 };
