@@ -48,8 +48,8 @@ const Watchlist = () => {
     }
   };
 
-  const handleRemove = async (movieId, movieTitle, posterPath) => {
-    await toggleWatchlist({ movieId, title: movieTitle, posterPath });
+  const handleRemove = async (movieId, movieTitle, poster) => {
+    await toggleWatchlist({ movieId, title: movieTitle, poster });
   };
 
   if (loading || loadingDetails) {
@@ -83,11 +83,11 @@ const Watchlist = () => {
                 onClick={() => navigate(`/movie/${movie.id}`)}
               >
                 <img
-                  src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : '/placeholder.jpg'}
+                  src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : '/placeholder.svg'}
                   alt={movie.title}
                 />
                 <div className="watchlist-overlay">
-                  <button className="view-btn">View Details</button>
+                  <button className="view-btn" aria-label={`View details for ${movie.title}`}>View Details</button>
                 </div>
               </div>
               <div className="watchlist-info">

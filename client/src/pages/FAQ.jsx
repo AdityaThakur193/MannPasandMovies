@@ -9,17 +9,17 @@ const FAQ = () => (
       <section className="info-section">
         <h2>Do I need an account to browse movies?</h2>
         <p>
-          You can browse and search movies without an account. However, features like
-          watchlist, reviews, likes, and personalized recommendations require you to
-          sign in.
+          You can search and preview movies without an account: guests see the first 6
+          movies on each page. Sign in to see full lists, keep a watchlist, like and
+          review movies, and get recommendations.
         </p>
       </section>
 
       <section className="info-section">
         <h2>How are recommendations generated?</h2>
         <p>
-          Recommendations are based on movies you've liked and added to your watchlist.
-          The more you interact, the better the suggestions become.
+          Recommendations are based on the movies you've liked. The more you like, the
+          more we have to go on.
         </p>
       </section>
 
@@ -50,8 +50,8 @@ const FAQ = () => (
       <section className="info-section">
         <h2>How do I delete my account?</h2>
         <p>
-          Go to your <Link to="/profile">Profile</Link> page and use the account
-          settings to delete your account and all associated data.
+          Go to your <Link to="/profile">Profile</Link> page and use Delete Account
+          at the bottom. It removes your watchlist, likes and reviews too.
         </p>
       </section>
 

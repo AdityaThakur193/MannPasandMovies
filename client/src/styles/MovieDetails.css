@@ -536,6 +536,7 @@
 }
 
 .similar-card {
+  display: block;
   cursor: pointer;
   border-radius: var(--radius-md);
   overflow: hidden;

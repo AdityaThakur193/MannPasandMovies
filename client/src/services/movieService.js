@@ -48,6 +48,12 @@ export const getUserReviews = async () => {
   return response.data.reviews || response.data;
 };
 
+// Save a search term
+export const saveSearchTerm = async (searchTerm) => {
+  const response = await api.post('/users/search-history', { searchTerm });
+  return response.data;
+};
+
 // Create review
 export const createReview = async (reviewData) => {
   const response = await api.post('/reviews', reviewData);

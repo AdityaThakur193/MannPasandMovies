@@ -17,6 +17,8 @@ const ALLOWED_PREFIXES = new Set([
 function isAllowedPath(path) {
   // Normalize path (remove leading slash)
   const normalized = path.replace(/^\/+/, '');
+  // Plain words, digits and slashes only: '..' or an encoded one could leave the allowed paths
+  if (!/^[\w/]+$/.test(normalized)) return false;
   return Array.from(ALLOWED_PREFIXES).some(prefix => normalized === prefix || normalized.startsWith(prefix + '/'));
 }
 
@@ -32,6 +34,15 @@ exports.proxyTMDB = catchAsync(async (req, res) => {
   const url = `${TMDB_BASE_URL}/${forwardPath}`;
   const params = { ...req.query, api_key: TMDB_API_KEY };
 
-  const response = await axios.get(url, { params });
-  res.json(response.data);
+  try {
+    const response = await axios.get(url, { params, timeout: 10000 });
+    res.json(response.data);
+  } catch (error) {
+    if (error.response?.status === 404) {
+      return res.status(404).json({ success: false, message: 'Movie not found' });
+    }
+    // Log only the message: the full error holds the API key
+    console.error('TMDB request failed:', error.message);
+    res.status(502).json({ success: false, message: 'Movie service is unavailable. Please try again.' });
+  }
 });

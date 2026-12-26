@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { 
   getMovieDetails, 
   getMovieVideos, 
@@ -19,12 +19,20 @@ import { useMovie } from '../context/MovieContext';
 import { useAuth } from '../context/AuthContext';
 import ReviewForm from '../components/ReviewForm';
 import ReviewList from '../components/ReviewList';
+import { getRegion, getRegionName } from '../utils/region';
 import '../styles/MovieDetails.css';
+
+const REGION = getRegion();
+
+// The page can still show the movie when one of its extra sections fails to load
+const optional = (request, fallback) => request.catch((error) => {
+  console.error('Error loading part of the movie page:', error);
+  return fallback;
+});
 
 const MovieDetails = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { isMovieLiked, isInWatchlist, toggleLike, toggleWatchlist } = useMovie();
   
   const [movie, setMovie] = useState(null);
@@ -39,17 +47,7 @@ const MovieDetails = () => {
   const [editingReview, setEditingReview] = useState(null);
   const [showReviewForm, setShowReviewForm] = useState(false);
 
-  // Retrieve current user ID safely from localStorage
-  const getCurrentUserId = () => {
-    try {
-      const userStr = localStorage.getItem('user');
-      return userStr ? JSON.parse(userStr)?._id : null;
-    } catch {
-      return null;
-    }
-  };
-
-  const currentUserId = getCurrentUserId();
+  const currentUserId = user?.id;
 
   useEffect(() => {
     loadMovieData();
@@ -57,14 +55,15 @@ const MovieDetails = () => {
 
   const loadMovieData = async () => {
     setLoading(true);
+    setMovie(null);
     try {
       const [movieData, videos, credits, similarMovies, movieReviews, watchProviders] = await Promise.all([
         getMovieDetails(id),
-        getMovieVideos(id),
-        getMovieCredits(id),
-        getSimilarMovies(id),
-        getMovieReviews(id),
-        getMovieProviders(id),
+        optional(getMovieVideos(id), { results: [] }),
+        optional(getMovieCredits(id), { cast: [] }),
+        optional(getSimilarMovies(id), { results: [] }),
+        optional(getMovieReviews(id), []),
+        optional(getMovieProviders(id), { results: {} }),
       ]);
 
       setMovie(movieData);
@@ -72,7 +71,7 @@ const MovieDetails = () => {
       setSimilar(similarMovies.results.slice(0, 6));
       setReviews(Array.isArray(movieReviews) ? movieReviews : []);
       
-      setProviders(watchProviders.results?.US || null);
+      setProviders(watchProviders.results?.[REGION] || null);
 
       const youtubeTrailer = videos.results.find(
         (video) => video.type === 'Trailer' && video.site === 'YouTube'
@@ -88,7 +87,7 @@ const MovieDetails = () => {
   const movieData = {
     movieId: parseInt(id),
     title: movie?.title,
-    posterPath: movie?.poster_path,
+    poster: movie?.poster_path,
   };
 
   const handleLike = async () => {
@@ -145,7 +144,7 @@ const MovieDetails = () => {
           _id: newReview._id || Date.now().toString(),
           user: { 
             _id: currentUserId,
-            name: JSON.parse(localStorage.getItem('user'))?.name 
+            name: user?.name
           },
           rating: parseInt(reviewForm.rating),
           review: reviewForm.review,
@@ -205,7 +204,7 @@ const MovieDetails = () => {
       <div className="movie-content">
         <div className="movie-header">
           <img
-            src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : '/placeholder.jpg'}
+            src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : '/placeholder.svg'}
             alt={`${movie.title} poster`}
             className="movie-poster-large"
             loading="lazy"
@@ -293,7 +292,7 @@ const MovieDetails = () => {
                     src={
                       actor.profile_path
                         ? `${TMDB_IMAGE_BASE}${actor.profile_path}`
-                        : '/placeholder-person.jpg'
+                        : '/placeholder-person.svg'
                     }
                     alt={`Photo of ${actor.name}`}
                     loading="lazy"
@@ -309,7 +308,7 @@ const MovieDetails = () => {
         )}
 
         <div className="providers-section">
-          <h2>Where to Watch</h2>
+          <h2>Where to Watch in {getRegionName(REGION)}</h2>
           {providers && (providers.flatrate || providers.rent || providers.buy) ? (
             <div className="providers-container">
               {providers.flatrate && providers.flatrate.length > 0 && (
@@ -413,17 +412,13 @@ const MovieDetails = () => {
             <h2>Similar Movies</h2>
             <div className="similar-grid">
               {similar.map((movie) => (
-                <div 
-                  key={movie.id} 
-                  className="similar-card"
-                  onClick={() => navigate(`/movie/${movie.id}`)}
-                >
+                <Link key={movie.id} className="similar-card" to={`/movie/${movie.id}`}>
                   <img
-                    src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : '/placeholder.jpg'}
-                    alt={movie.title}
+                    src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : '/placeholder.svg'}
+                    alt=""
                   />
                   <p>{movie.title}</p>
-                </div>
+                </Link>
               ))}
             </div>
           </div>

@@ -41,16 +41,18 @@ export const getProfile = async () => {
 // Update user profile
 export const updateProfile = async (userData) => {
   const response = await api.put('/users/profile', userData);
+  // A password change signs out older tokens and returns a new one for this session
+  if (response.data.token) {
+    localStorage.setItem('token', response.data.token);
+  }
   const userPayload = response.data.user || response.data;
   localStorage.setItem('user', JSON.stringify(userPayload));
   return response.data;
 };
 
-// Delete user avatar
-export const deleteAvatar = async () => {
-  const response = await api.delete('/users/avatar');
-  const userPayload = response.data.user || response.data;
-  localStorage.setItem('user', JSON.stringify(userPayload));
+// Delete the account and all its data
+export const deleteAccount = async (password) => {
+  const response = await api.delete('/users/profile', { data: { password } });
   return response.data;
 };
 

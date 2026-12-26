@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const rateLimit = require('express-rate-limit');
+const createLimiter = require('../middleware/rateLimit');
 const tmdbController = require('../controllers/tmdbController');
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
@@ -11,19 +11,16 @@ if (!TMDB_API_KEY) {
 }
 
 // Rate limiters
-const generalLimiter = rateLimit({
+const generalLimiter = createLimiter({
   windowMs: 5 * 60 * 1000, // 5 minutes
   max: 300, // 300 requests per 5 min per IP for general TMDB proxy
-  standardHeaders: true,
-  legacyHeaders: false,
+  message: 'Too many requests. Please try again in a few minutes.'
 });
 
-const searchLimiter = rateLimit({
+const searchLimiter = createLimiter({
   windowMs: 5 * 60 * 1000, // 5 minutes
-  max: 50, // 50 searches per 5 min per IP
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, message: 'Too many searches. Please try again later.' }
+  max: 100, // each search also fetches suggestions, so about 50 searches
+  message: 'Too many searches. Please try again in a few minutes.'
 });
 
 // Apply general limiter to all TMDB routes

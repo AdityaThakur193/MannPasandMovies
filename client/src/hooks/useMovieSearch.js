@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { searchMovies } from '../services/tmdbService';
+import { saveSearchTerm } from '../services/movieService';
 
 export const useMovieSearch = (onSearchTriggered) => {
-  const { isAuthenticated, user } = useAuth();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchHistory, setSearchHistory] = useState([]);
   const [showSearchHistory, setShowSearchHistory] = useState(false);
@@ -18,6 +19,7 @@ export const useMovieSearch = (onSearchTriggered) => {
 
   // Fetch movie suggestions as user types
   useEffect(() => {
+    let stale = false;
     const fetchSuggestions = async () => {
       if (searchQuery.trim().length < 2) {
         setMovieSuggestions([]);
@@ -27,20 +29,23 @@ export const useMovieSearch = (onSearchTriggered) => {
       setLoadingSuggestions(true);
       try {
         const data = await searchMovies(searchQuery, 1);
-        setMovieSuggestions(data.results.slice(0, 5));
+        if (!stale) setMovieSuggestions(data.results.slice(0, 5));
       } catch (error) {
         console.error('Error fetching suggestions:', error);
-        setMovieSuggestions([]);
+        if (!stale) setMovieSuggestions([]);
       } finally {
-        setLoadingSuggestions(false);
+        if (!stale) setLoadingSuggestions(false);
       }
     };
 
     const debounceTimer = setTimeout(fetchSuggestions, 300);
-    return () => clearTimeout(debounceTimer);
+    return () => {
+      stale = true;
+      clearTimeout(debounceTimer);
+    };
   }, [searchQuery]);
 
-  const performSearch = async (query) => {
+  const performSearch = (query) => {
     const trimmed = query.trim();
     if (!trimmed) return;
 
@@ -51,19 +56,10 @@ export const useMovieSearch = (onSearchTriggered) => {
 
     // Save to backend if user is authenticated
     if (user) {
-      try {
-        const token = localStorage.getItem('token');
-        await fetch('http://localhost:5001/api/users/search-history', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ searchTerm: trimmed })
-        });
-      } catch (error) {
+      // Not awaited: results should not wait for this
+      saveSearchTerm(trimmed).catch((error) => {
         console.error('Error saving search to backend:', error);
-      }
+      });
     }
 
     if (onSearchTriggered) {

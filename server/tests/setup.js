@@ -1,6 +1,7 @@
 // Global test setup
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const mongoose = require('mongoose');
+const os = require('os');
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret-key-for-testing-only-minimum-32-chars';
@@ -12,7 +13,8 @@ beforeAll(async () => {
   mongod = await MongoMemoryServer.create();
   const uri = mongod.getUri();
   process.env.MONGODB_URI = uri;
-  await mongoose.connect(uri);
+  // The driver loads os with import(), which Jest cannot run, so hand it over directly
+  await mongoose.connect(uri, { runtimeAdapters: { os } });
 }, 30000);
 
 // Cleanup after all tests

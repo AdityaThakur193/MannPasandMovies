@@ -2,8 +2,10 @@ import { Star, Edit2, Trash2, Camera, X } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getUserReviews, deleteReview, updateReview } from '../services/movieService';
-import { deleteAvatar } from '../services/authService';
-import { useNavigate } from 'react-router-dom';
+import { deleteAccount } from '../services/authService';
+import { resizeAvatar } from '../utils/image';
+import StarRating from '../components/StarRating';
+import { Link, useNavigate } from 'react-router-dom';
 import '../styles/Profile.css';
 
 // Helper to derive a single avatar letter from name/email
@@ -18,7 +20,7 @@ const getAvatarLetter = (nameOrEmail) => {
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const [reviews, setReviews] = useState([]);
   const [editing, setEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -31,7 +33,7 @@ const Profile = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [avatar, setAvatar] = useState(user?.avatar || '');
-  const [avatarToDelete, setAvatarToDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
   const [editingReview, setEditingReview] = useState(null);
   const [reviewSort, setReviewSort] = useState('newest');
   const fileInputRef = useRef(null);
@@ -62,6 +64,32 @@ const Profile = () => {
     }
   };
 
+  // Closes the form and drops anything that was not saved
+  const stopEditing = (saved = user) => {
+    setEditing(false);
+    setAvatar(saved?.avatar || '');
+    setFormData({
+      name: saved?.name || '',
+      email: saved?.email || '',
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    });
+  };
+
+  const handleDeleteAccount = async (e) => {
+    e.preventDefault();
+    if (!window.confirm('Delete your account, watchlist, likes and reviews? This cannot be undone.')) return;
+
+    try {
+      await deleteAccount(deletePassword);
+      logout();
+      navigate('/');
+    } catch (error) {
+      setMessage(error.response?.data?.message || 'Failed to delete account');
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -74,49 +102,26 @@ const Profile = () => {
         setLoading(false);
         return;
       }
-      if (!formData.currentPassword) {
-        setMessage('Current password is required to change password');
-        setLoading(false);
-        return;
-      }
     }
 
     const updateData = {
       name: formData.name,
-      email: formData.email,
       avatar,
     };
-
-    if (formData.newPassword) {
-      updateData.currentPassword = formData.currentPassword;
-      updateData.newPassword = formData.newPassword;
-    }
+    if (formData.email !== user?.email) updateData.email = formData.email;
+    if (formData.newPassword) updateData.newPassword = formData.newPassword;
+    if (formData.currentPassword) updateData.currentPassword = formData.currentPassword;
 
     try {
-      // If user deleted avatar, call delete endpoint
-      if (avatarToDelete) {
-        const deleteResult = await deleteAvatar();
-        if (deleteResult.user?.avatar !== undefined) {
-          setAvatar(deleteResult.user.avatar || '');
-        }
-        setAvatarToDelete(false);
-      } else {
-        const result = await updateUser(updateData);
-        
-        if (result.success) {
-          if (result.user?.avatar !== undefined) {
-            setAvatar(result.user.avatar || '');
-          }
-        } else {
-          setMessage(result.error || 'Failed to update profile');
-          setLoading(false);
-          return;
-        }
+      const result = await updateUser(updateData);
+      if (!result.success) {
+        setMessage(result.error || 'Failed to update profile');
+        setLoading(false);
+        return;
       }
-      
+
       setMessage('Profile updated successfully!');
-      setEditing(false);
-      setFormData({ ...formData, currentPassword: '', newPassword: '', confirmPassword: '' });
+      stopEditing(result.user);
     } catch (error) {
       setMessage(error.response?.data?.message || 'Failed to update profile');
     }
@@ -124,21 +129,20 @@ const Profile = () => {
     setLoading(false);
   };
 
-  const handleAvatarChange = (e) => {
+  const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatar(reader.result);
-      };
-      reader.readAsDataURL(file);
+    e.target.value = ''; // lets the same file be picked again
+    if (!file) return;
+    try {
+      setAvatar(await resizeAvatar(file));
+    } catch {
+      setMessage('That file could not be read as an image. Try a JPG or PNG.');
     }
   };
 
   const handleDeleteAvatar = () => {
     if (window.confirm('Are you sure you want to delete your profile picture?')) {
       setAvatar('');
-      setAvatarToDelete(true);
     }
   };
 
@@ -253,7 +257,7 @@ const Profile = () => {
             <h2>Account</h2>
             <button
               className="edit-btn"
-              onClick={() => setEditing(!editing)}
+              onClick={() => (editing ? stopEditing() : setEditing(true))}
             >
               {editing ? 'Cancel' : 'Edit'}
             </button>
@@ -267,7 +271,7 @@ const Profile = () => {
           </div>
 
           {message && (
-            <div className={`message ${message.includes('success') || message.includes('cleared') ? 'success' : 'error'}`}>
+            <div className={`message ${message.includes('success') || message.includes('cleared') ? 'success' : 'error'}`} role="status">
               {message}
             </div>
           )}
@@ -277,8 +281,9 @@ const Profile = () => {
               <div className="card">
                 <h3 className="card-title">Personal Info</h3>
                 <div className="form-group">
-                  <label>Name</label>
+                  <label htmlFor="profile-name">Name</label>
                   <input
+                    id="profile-name"
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -286,8 +291,9 @@ const Profile = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Email</label>
+                  <label htmlFor="profile-email">Email</label>
                   <input
+                    id="profile-email"
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -301,17 +307,22 @@ const Profile = () => {
                 <h3 className="card-title">Security</h3>
                 <div className="password-section">
                   <div className="form-group">
-                    <label>Current Password</label>
+                    <label htmlFor="current-password">Current Password</label>
                     <input
+                      id="current-password"
+                      autoComplete="current-password"
                       type="password"
                       value={formData.currentPassword}
                       onChange={(e) => setFormData({ ...formData, currentPassword: e.target.value })}
                       placeholder="Enter current password"
                     />
+                    <p className="muted">Needed to change your email or password. Leave empty if you only sign in with Google.</p>
                   </div>
                   <div className="form-group">
-                    <label>New Password</label>
+                    <label htmlFor="new-password">New Password</label>
                     <input
+                      id="new-password"
+                      autoComplete="new-password"
                       type="password"
                       value={formData.newPassword}
                       onChange={(e) => setFormData({ ...formData, newPassword: e.target.value })}
@@ -319,8 +330,10 @@ const Profile = () => {
                     />
                   </div>
                   <div className="form-group">
-                    <label>Confirm New Password</label>
+                    <label htmlFor="confirm-password">Confirm New Password</label>
                     <input
+                      id="confirm-password"
+                      autoComplete="new-password"
                       type="password"
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
@@ -334,7 +347,7 @@ const Profile = () => {
                 <button type="submit" className="btn btn-primary" disabled={loading}>
                   {loading ? 'Saving...' : 'Save Changes'}
                 </button>
-                <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>
+                <button type="button" className="btn btn-secondary" onClick={() => stopEditing()}>
                   Cancel
                 </button>
               </div>
@@ -367,6 +380,7 @@ const Profile = () => {
             <h2>My Reviews ({reviews.length})</h2>
             <select
               className="review-sort-select"
+              aria-label="Sort reviews"
               value={reviewSort}
               onChange={(e) => setReviewSort(e.target.value)}
             >
@@ -384,19 +398,13 @@ const Profile = () => {
                   <div className="review-edit-form">
                     <div className="review-header">
                       <strong>{review.movieTitle}</strong>
-                      <div className="review-rating-edit">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Star
-                            key={star}
-                            size={20}
-                            strokeWidth={2.4}
-                            className={star <= editingReview.rating ? 'filled' : ''}
-                            onClick={() => setEditingReview({ ...editingReview, rating: star })}
-                          />
-                        ))}
-                      </div>
+                      <StarRating
+                        rating={editingReview.rating}
+                        onChange={(rating) => setEditingReview({ ...editingReview, rating })}
+                      />
                     </div>
                     <textarea
+                      aria-label="Your review"
                       value={editingReview.review}
                       onChange={(e) => setEditingReview({ ...editingReview, review: e.target.value })}
                       className="review-textarea"
@@ -409,10 +417,7 @@ const Profile = () => {
                   </div>
                 ) : (
                   <>
-                    <div
-                      className="review-content"
-                      onClick={() => navigate(`/movie/${review.movieId}`)}
-                    >
+                    <Link className="review-content" to={`/movie/${review.movieId}`}>
                       <div className="review-header">
                         <strong>{review.movieTitle}</strong>
                         <div className="review-rating">
@@ -423,7 +428,7 @@ const Profile = () => {
                       </div>
                       <p>{review.review}</p>
                       <small>{new Date(review.createdAt).toLocaleDateString()}</small>
-                    </div>
+                    </Link>
                     <div className="review-item-actions">
                       <button
                         onClick={(e) => {
@@ -454,6 +459,31 @@ const Profile = () => {
               <p className="no-reviews">You haven't written any reviews yet.</p>
             )}
           </div>
+        </div>
+
+        <div className="profile-section">
+          <div className="section-header">
+            <h2>Delete Account</h2>
+          </div>
+          <form onSubmit={handleDeleteAccount} className="profile-form">
+            <p className="muted">
+              This permanently removes your account, watchlist, likes and reviews.
+            </p>
+            <div className="form-group">
+              <label htmlFor="delete-password">Password</label>
+              <input
+                id="delete-password"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Leave empty if you only sign in with Google"
+              />
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="btn btn-danger">Delete Account</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>

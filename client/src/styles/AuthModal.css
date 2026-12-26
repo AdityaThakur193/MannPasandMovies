@@ -145,7 +145,8 @@
   margin-bottom: 1.25rem;
 }
 
-.form-group label {
+.form-group label,
+.form-group .field-label {
   display: block;
   color: var(--primary);
   font-weight: 600;

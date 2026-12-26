@@ -54,7 +54,7 @@ const Recommendations = () => {
       const likedIds = new Set(likedMovies.map(m => m.movieId));
       const filtered = uniqueRecommendations.filter(movie => !likedIds.has(movie.id));
       
-      // Sort by popularity and take top 20
+      // Sort by rating and take top 20
       const sorted = filtered
         .sort((a, b) => b.vote_average - a.vote_average)
         .slice(0, 20);
@@ -92,8 +92,8 @@ const Recommendations = () => {
       ) : recommendations.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon"><Search size={34} strokeWidth={2.4} aria-hidden="true" /></div>
-          <h2>Loading recommendations...</h2>
-          <p>We're finding the best movies for you!</p>
+          <h2>No suggestions found</h2>
+          <p>We couldn't find movies similar to the ones you like. Like a few more and check back.</p>
         </div>
       ) : (
         <div className="recommendations-grid">

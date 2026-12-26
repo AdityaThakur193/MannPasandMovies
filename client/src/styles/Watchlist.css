@@ -134,7 +134,8 @@
   transition: opacity 0.25s ease;
 }
 
-.watchlist-poster:hover .watchlist-overlay {
+.watchlist-poster:hover .watchlist-overlay,
+.watchlist-poster:focus-within .watchlist-overlay {
   opacity: 1;
 }
 

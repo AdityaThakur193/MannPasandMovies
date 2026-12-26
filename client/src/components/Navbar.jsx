@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Bookmark, Sparkles, User, BarChart3, LogOut, LogIn, AlertCircle } from 'lucide-react';
+import { Home, Bookmark, Sparkles, User, BarChart3, LogOut, LogIn, AlertCircle, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
+import { useDialog } from '../hooks/useDialog';
 import '../styles/Navbar.css';
 
 // Helper function to extract first letter from username/email
@@ -51,9 +52,10 @@ AvatarBadge.propTypes = {
 
 const Navbar = ({ onShowAuthModal, onShowStats }) => {
   const { user, isAuthenticated, logout } = useAuth();
-  const { openAuthModal, setShowStats } = useUI();
+  const { openAuthModal, setShowStats, darkMode, toggleTheme } = useUI();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const logoutRef = useDialog(() => setShowLogoutModal(false), showLogoutModal);
   const location = useLocation();
 
   const triggerAuthModal = onShowAuthModal || openAuthModal;
@@ -79,43 +81,52 @@ const Navbar = ({ onShowAuthModal, onShowStats }) => {
       </div>
       
       <nav className="header-nav">
-        <Link to="/">
-          <button 
-            className={`nav-btn ${isActive('/') ? 'active' : ''}`} 
-            aria-label="Home"
-          >
-            <Home size={18} strokeWidth={2.4} aria-hidden="true" /> Home
-          </button>
+        <Link
+          to="/"
+          className={`nav-btn ${isActive('/') ? 'active' : ''}`}
+          aria-label="Home"
+          aria-current={isActive('/') ? 'page' : undefined}
+        >
+          <Home size={18} strokeWidth={2.4} aria-hidden="true" /> Home
         </Link>
         {isAuthenticated && (
           <>
-            <Link to="/watchlist">
-              <button 
-                className={`nav-btn ${isActive('/watchlist') ? 'active' : ''}`} 
-                aria-label="My Watchlist"
-              >
-                <Bookmark size={18} strokeWidth={2.4} aria-hidden="true" /> Watchlist
-              </button>
+            <Link
+              to="/watchlist"
+              className={`nav-btn ${isActive('/watchlist') ? 'active' : ''}`}
+              aria-label="My Watchlist"
+              aria-current={isActive('/watchlist') ? 'page' : undefined}
+            >
+              <Bookmark size={18} strokeWidth={2.4} aria-hidden="true" /> Watchlist
             </Link>
-            <Link to="/recommendations">
-              <button 
-                className={`nav-btn ${isActive('/recommendations') ? 'active' : ''}`} 
-                aria-label="Recommendations"
-              >
-                <Sparkles size={18} strokeWidth={2.4} aria-hidden="true" /> For You
-              </button>
+            <Link
+              to="/recommendations"
+              className={`nav-btn ${isActive('/recommendations') ? 'active' : ''}`}
+              aria-label="Recommendations"
+              aria-current={isActive('/recommendations') ? 'page' : undefined}
+            >
+              <Sparkles size={18} strokeWidth={2.4} aria-hidden="true" /> For You
             </Link>
           </>
         )}
       </nav>
 
       <div className="user-section">
+        <button
+          className="theme-btn"
+          type="button"
+          onClick={toggleTheme}
+          aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+        >
+          {darkMode ? <Sun size={18} strokeWidth={2.4} aria-hidden="true" /> : <Moon size={18} strokeWidth={2.4} aria-hidden="true" />}
+        </button>
         {isAuthenticated ? (
           <div className="user-profile">
             <button 
               className="profile-btn"
               onClick={() => setShowDropdown(!showDropdown)}
               aria-label="User profile"
+              aria-expanded={showDropdown}
             >
               <AvatarBadge name={user?.name || user?.email} avatar={user?.avatar} size="sm" />
             </button>
@@ -139,14 +150,13 @@ const Navbar = ({ onShowAuthModal, onShowStats }) => {
                 >
                   <BarChart3 size={18} strokeWidth={2.4} aria-hidden="true" /> My Stats
                 </button>
-                <Link to="/profile" onClick={() => setShowDropdown(false)}>
-                  <button 
-                    className="dropdown-item"
-                    type="button"
-                    aria-label="View profile"
-                  >
-                    <User size={18} strokeWidth={2.4} aria-hidden="true" /> Profile
-                  </button>
+                <Link
+                  to="/profile"
+                  className="dropdown-item"
+                  aria-label="View profile"
+                  onClick={() => setShowDropdown(false)}
+                >
+                  <User size={18} strokeWidth={2.4} aria-hidden="true" /> Profile
                 </Link>
                 <button 
                   className="dropdown-item"
@@ -173,15 +183,14 @@ const Navbar = ({ onShowAuthModal, onShowStats }) => {
         <div 
           className="modal-overlay" 
           onClick={() => setShowLogoutModal(false)}
-          onKeyDown={(e) => e.key === 'Escape' && setShowLogoutModal(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="logout-modal-title"
         >
           <div 
             className="logout-modal" 
+            ref={logoutRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-modal-title"
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
           >
             <div className="logout-modal-icon">
               <AlertCircle size={40} strokeWidth={2} />

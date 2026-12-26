@@ -19,6 +19,7 @@ const SearchBar = ({
       <div className="search-wrapper">
         <input
           type="text"
+          aria-label="Search for movies"
           placeholder="Search for movies..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}

@@ -1,6 +1,15 @@
 const Review = require('../models/Review');
 const { validationResult } = require('express-validator');
+const crypto = require('crypto');
 const catchAsync = require('../middleware/catchAsync');
+
+// The same user and movie always give the same ID, and MongoDB never stores an ID twice.
+// So two requests arriving together cannot both save a review.
+const reviewId = (userId, movieId) => crypto
+  .createHash('sha256')
+  .update(`${userId}:${Number(movieId)}`)
+  .digest('hex')
+  .slice(0, 24);
 
 // @desc    Get all reviews for a movie
 // @route   GET /api/reviews/movie/:movieId
@@ -58,13 +67,23 @@ exports.createReview = catchAsync(async (req, res) => {
     });
   }
 
-  const newReview = await Review.create({
-    user: req.user.id,
-    movieId,
-    movieTitle,
-    rating,
-    review
-  });
+  let newReview;
+  try {
+    newReview = await Review.create({
+      _id: reviewId(req.user.id, movieId),
+      user: req.user.id,
+      movieId,
+      movieTitle,
+      rating,
+      review
+    });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    return res.status(400).json({
+      success: false,
+      message: 'You have already reviewed this movie.'
+    });
+  }
 
   const populatedReview = await Review.findById(newReview._id)
     .populate('user', 'name avatar');

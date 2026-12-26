@@ -19,7 +19,7 @@ const auth = async (req, res, next) => {
     // Find user
     const user = await User.findById(decoded.id);
     
-    if (!user) {
+    if (!user || (decoded.v || 0) !== (user.tokenVersion || 0)) {
       return res.status(401).json({
         success: false,
         message: 'Token is not valid'

@@ -3,10 +3,12 @@ import PropTypes from 'prop-types';
 import { X, BarChart3, Heart, Bookmark, MessageSquareText, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getUserStats } from '../services/authService';
+import { useDialog } from '../hooks/useDialog';
 import '../styles/StatsModal.css';
 
 const StatsModal = ({ onClose }) => {
   const { user } = useAuth();
+  const dialogRef = useDialog(onClose);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -56,16 +58,15 @@ const StatsModal = ({ onClose }) => {
     <div 
       className="modal-overlay" 
       onClick={onClose} 
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="stats-modal-title"
       style={{ display: 'flex' }}
     >
       <div 
         className="stats-modal" 
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stats-modal-title"
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
       >
         <button className="close-modal-btn" onClick={onClose} aria-label="Close statistics modal">
           <X size={18} strokeWidth={2.4} aria-hidden="true" />

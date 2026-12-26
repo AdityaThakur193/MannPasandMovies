@@ -42,7 +42,7 @@ html {
   /* Text */
   --text-primary: #e2e0dc;
   --text-secondary: #8b9bb4;
-  --text-muted: #5d6f87;
+  --text-muted: #8496ae;
   --text-dark: #e2e0dc;
   --text-light: #1a1a1a;
 
@@ -85,7 +85,6 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  user-select: none;
   transition: background-color 0.5s ease, color 0.5s ease;
   min-height: 100vh;
   line-height: 1.6;
@@ -101,11 +100,11 @@ body.light-mode {
   --surface-light: rgba(0, 0, 0, 0.02);
   --text-primary: #1a1a1a;
   --text-secondary: #5c6370;
-  --text-muted: #9ca3af;
+  --text-muted: #5f6673;
   --border: rgba(0, 0, 0, 0.08);
   --border-subtle: rgba(0, 0, 0, 0.04);
-  --primary: #c08b30;
-  --primary-dark: #a67520;
+  --primary: #8a5f14;
+  --primary-dark: #7a5310;
 
   background-color: var(--bg-deep);
   color: var(--text-primary);
@@ -413,3 +412,21 @@ body.light-mode select:focus {
   .skeleton.poster { height: 220px; }
 }
 
+
+/* Respect the system "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Star rating input */
+.star-btn {
+  background: none;
+  padding: 0.25rem;
+  line-height: 0;
+}

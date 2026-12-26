@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Review = require('../models/Review');
 const catchAsync = require('../middleware/catchAsync');
+const generateToken = require('../config/token');
 
 // @desc    Get user profile
 // @route   GET /api/users/profile
@@ -38,7 +39,31 @@ exports.updateProfile = catchAsync(async (req, res) => {
 
   // Update basic fields
   if (name) user.name = name;
-  if (email && email !== user.email) {
+  const emailChanged = Boolean(email) && email !== user.email;
+
+  // Changing the email or password needs the current password, so a stolen token is not enough
+  if (user.password && (emailChanged || newPassword)) {
+    if (!currentPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter your current password to change your email or password'
+      });
+    }
+    if (!(await user.comparePassword(currentPassword))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect'
+      });
+    }
+  }
+  if (!user.password && emailChanged) {
+    return res.status(400).json({
+      success: false,
+      message: 'You sign in with Google. Set a password before changing your email.'
+    });
+  }
+
+  if (emailChanged) {
     const existingUser = await User.findOne({ email });
     if (existingUser && existingUser.id !== user.id) {
       return res.status(400).json({
@@ -48,26 +73,11 @@ exports.updateProfile = catchAsync(async (req, res) => {
     }
     user.email = email;
   }
-  if (avatar !== undefined) user.avatar = avatar;
+  if (avatar !== undefined) user.avatar = avatar || user.name.charAt(0).toUpperCase();
 
-  // Handle password change
-  if (currentPassword && newPassword) {
-    const isMatch = await user.comparePassword(currentPassword);
-    if (!isMatch) {
-      return res.status(400).json({
-        success: false,
-        message: 'Current password is incorrect'
-      });
-    }
-
-    if (newPassword.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: 'New password must be at least 6 characters'
-      });
-    }
-
+  if (newPassword) {
     user.password = newPassword;
+    user.tokenVersion += 1;
   }
 
   await user.save();
@@ -75,6 +85,8 @@ exports.updateProfile = catchAsync(async (req, res) => {
   res.json({
     success: true,
     message: 'Profile updated successfully',
+    // Older tokens stop working after a password change, so hand this session a new one
+    token: newPassword ? generateToken(user) : undefined,
     user: {
       id: user._id,
       name: user.name,
@@ -85,6 +97,29 @@ exports.updateProfile = catchAsync(async (req, res) => {
       watchlist: user.watchlist,
       searchHistory: user.searchHistory || []
     }
+  });
+});
+
+// @desc    Delete the account and everything it owns
+// @route   DELETE /api/users/profile
+// @access  Private
+exports.deleteAccount = catchAsync(async (req, res) => {
+  const user = await User.findById(req.user.id).select('+password');
+
+  if (user.password && !(await user.comparePassword(String(req.body.password || '')))) {
+    return res.status(400).json({
+      success: false,
+      message: 'Password is incorrect'
+    });
+  }
+
+  // Reviews first: if this stops half way, the account is still there to try again
+  await Review.deleteMany({ user: user._id });
+  await user.deleteOne();
+
+  res.json({
+    success: true,
+    message: 'Account deleted'
   });
 });
 

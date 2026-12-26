@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Lock, Film } from 'lucide-react';
-import { getPopularMovies, getTopRatedMovies, getGenres, discoverMovies } from '../services/tmdbService';
+import { getPopularMovies, getTopRatedMovies, searchMovies, getGenres, discoverMovies } from '../services/tmdbService';
 import MovieCard from '../components/MovieCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import SearchBar from '../components/SearchBar';
@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
 import { useMovieSearch } from '../hooks/useMovieSearch';
+import { useDialog } from '../hooks/useDialog';
 import '../styles/Home.css';
 
 const Home = ({ onShowAuthModal }) => {
@@ -22,12 +23,12 @@ const Home = ({ onShowAuthModal }) => {
   const [allMovies, setAllMovies] = useState([]); // Currently displayed movies
   const [editorsChoiceMovies, setEditorsChoiceMovies] = useState([]);
   const [genres, setGenres] = useState([]);
-  const [isSearchMode, setIsSearchMode] = useState(false); // Track if we're in search mode
+  const [activeQuery, setActiveQuery] = useState(''); // The search being shown, if any
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalAvailablePages, setTotalAvailablePages] = useState(500); // Actual total pages from TMDB
-  const MOVIES_PER_PAGE = 20;
+  const [totalAvailablePages, setTotalAvailablePages] = useState(1); // Actual total pages from TMDB
+  const [totalResults, setTotalResults] = useState(0);
   const MAX_PAGES = 500; // TMDB limit
 
   // Filter states
@@ -38,48 +39,30 @@ const Home = ({ onShowAuthModal }) => {
 
   // UI states
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [filterBarOpacity, setFilterBarOpacity] = useState(1);
 
-  // Track if component has mounted to prevent double-loading
   const isInitialMount = useRef(true);
+  const loginPromptRef = useDialog(() => setShowLoginPrompt(false), showLoginPrompt);
 
   const triggerAuthModal = onShowAuthModal || openAuthModal;
 
-  // Search hook usage
-  const handleSearchTriggered = async (trimmedQuery) => {
-    // Clear filters when searching
-    if (filterGenre || filterYear || filterRating || sortOption !== 'default') {
-      setFilterGenre('');
-      setFilterYear('');
-      setFilterRating('');
-      setSortOption('default');
-    }
-    setIsSearchMode(true);
-    
-    setLoading(true);
-    try {
-      // Load multiple pages of search results
-      const searchPages = await Promise.all([
-        searchMovies(trimmedQuery, 1),
-        searchMovies(trimmedQuery, 2),
-        searchMovies(trimmedQuery, 3),
-        searchMovies(trimmedQuery, 4),
-        searchMovies(trimmedQuery, 5),
-      ]);
-      
-      const searchResults = searchPages.flatMap(page => page.results || []);
-      setAllMovies(searchResults);
-      if (searchPages[0]) {
-        setTotalAvailablePages(Math.min(searchPages[0].total_pages || 1, MAX_PAGES));
-      }
-    } catch (error) {
-      console.error('Error searching movies:', error);
-      setAllMovies([]);
-      setTotalAvailablePages(1);
-    } finally {
-      setLoading(false);
-    }
+  const hasFilters = Boolean(filterGenre || filterYear || filterRating || sortOption !== 'default');
+
+  const clearFilters = () => {
+    setFilterGenre('');
+    setFilterYear('');
+    setFilterRating('');
+    setSortOption('default');
+    setCurrentPage(1);
+  };
+
+  const handleSearchTriggered = (query) => {
+    // The same search can fire twice (Enter, then the typing delay): keep the page then
+    if (query === activeQuery) return;
+    clearFilters();
+    setActiveQuery(query);
   };
 
   const {
@@ -93,64 +76,75 @@ const Home = ({ onShowAuthModal }) => {
     performSearch,
   } = useMovieSearch(handleSearchTriggered);
 
-  // Initialize app on mount
+  // TMDB cannot filter a text search, so choosing a filter leaves the search
+  const applyFilter = (setFilter) => (value) => {
+    setSearchQuery('');
+    setActiveQuery('');
+    setCurrentPage(1);
+    setFilter(value);
+  };
+
+  // Genres and Editor's Choice load once
   useEffect(() => {
-    loadMoviesForPage(1);
-    
-    return () => {
-      setFilterGenre('');
-      setFilterYear('');
-      setFilterRating('');
-      setSortOption('default');
-      setSearchQuery('');
-    };
+    getGenres().then(setGenres).catch((error) => console.error('Error loading genres:', error));
+    getTopRatedMovies()
+      .then((data) => setEditorsChoiceMovies(data.results.slice(0, 10)))
+      .catch((error) => console.error("Error loading Editor's Choice:", error));
   }, []);
 
-  // Handle auto-searching on query change (with debounce)
+  // Search shortly after typing stops
   useEffect(() => {
     const delaySearch = setTimeout(() => {
       if (searchQuery.trim()) {
-        setIsSearchMode(true);
         performSearch(searchQuery);
-      } else if (isSearchMode) {
-        setIsSearchMode(false);
-        const hasFilters = filterGenre || filterYear || filterRating || sortOption !== 'default';
-        if (hasFilters) {
-          loadMoviesWithFilters(currentPage);
-        } else {
-          loadMoviesForPage(currentPage);
-        }
+      } else if (activeQuery) {
+        setActiveQuery('');
+        setCurrentPage(1);
       }
     }, 500);
 
     return () => clearTimeout(delaySearch);
   }, [searchQuery]);
 
-  // Load movies when page changes (only when not in search/filter mode)
+  // Load the movie list for the current search, filters and page
+  useEffect(() => {
+    let stale = false; // a slower, older request must not replace newer results
+
+    const loadMovies = async () => {
+      setLoading(true);
+      setLoadFailed(false);
+      try {
+        let data;
+        if (activeQuery) data = await searchMovies(activeQuery, currentPage);
+        else if (hasFilters) data = await discoverMovies(getDiscoverFilters(), currentPage);
+        else data = await getPopularMovies(currentPage);
+        if (stale) return;
+        setAllMovies(data.results || []);
+        setTotalAvailablePages(Math.min(data.total_pages || 1, MAX_PAGES));
+        setTotalResults(data.total_results || 0);
+      } catch (error) {
+        if (stale) return;
+        console.error('Error loading movies:', error);
+        setAllMovies([]);
+        setTotalAvailablePages(1);
+        setLoadFailed(true);
+      } finally {
+        if (!stale) setLoading(false);
+      }
+    };
+
+    loadMovies();
+    return () => { stale = true; };
+  }, [activeQuery, currentPage, filterGenre, filterYear, filterRating, sortOption]);
+
+  // Back to the top when the page changes, but not on the first load
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
       return;
     }
-    
-    const hasFilters = filterGenre || filterYear || filterRating || sortOption !== 'default';
     window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    if (isSearchMode) return;
-    
-    if (hasFilters) {
-      loadMoviesWithFilters(currentPage);
-    } else {
-      loadMoviesForPage(currentPage);
-    }
-  }, [currentPage, isSearchMode, filterGenre, filterYear, filterRating, sortOption]);
-
-  // Reset to page 1 when filters or sort changes
-  useEffect(() => {
-    if (currentPage !== 1) {
-      setCurrentPage(1);
-    }
-  }, [filterGenre, filterYear, filterRating, sortOption]);
+  }, [currentPage]);
 
   // Smooth scroll handler for filter bar opacity
   useEffect(() => {
@@ -173,58 +167,16 @@ const Home = ({ onShowAuthModal }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const loadMoviesForPage = async (pageNum) => {
-    setLoading(true);
-    try {
-      const [genresData, popularData, topRatedData] = await Promise.all([
-        genres.length > 0 ? Promise.resolve(genres) : getGenres(),
-        getPopularMovies(pageNum),
-        editorsChoiceMovies.length > 0 ? Promise.resolve({ results: editorsChoiceMovies }) : getTopRatedMovies(),
-      ]);
-      
-      if (genres.length === 0) setGenres(genresData);
-      if (editorsChoiceMovies.length === 0) setEditorsChoiceMovies(topRatedData.results.slice(0, 10));
-      
-      setAllMovies(popularData.results || []);
-      setTotalAvailablePages(MAX_PAGES);
-    } catch (error) {
-      console.error('Error loading movies:', error);
-      setAllMovies([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadMoviesWithFilters = async (pageNum = 1) => {
-    setLoading(true);
-    try {
-      const filters = {};
-      if (filterGenre) filters.genre = filterGenre;
-      if (filterYear) filters.year = filterYear;
-      if (filterRating) filters.rating = filterRating;
-      
-      if (sortOption !== 'default') {
-        const sortMapping = {
-          'title-asc': 'title.asc',
-          'title-desc': 'title.desc',
-          'year-desc': 'primary_release_date.desc',
-          'year-asc': 'primary_release_date.asc',
-          'rating-desc': 'vote_average.desc',
-          'rating-asc': 'vote_average.asc'
-        };
-        filters.sortBy = sortMapping[sortOption] || 'popularity.desc';
-      }
-      
-      const data = await discoverMovies(filters, pageNum);
-      setAllMovies(data.results || []);
-      setTotalAvailablePages(Math.min(data.total_pages || 1, MAX_PAGES));
-    } catch (error) {
-      console.error('Error loading movies with filters:', error);
-      setAllMovies([]);
-      setTotalAvailablePages(1);
-    } finally {
-      setLoading(false);
-    }
+  const getDiscoverFilters = () => {
+    const sortMapping = {
+      'title-asc': 'title.asc',
+      'title-desc': 'title.desc',
+      'year-desc': 'primary_release_date.desc',
+      'year-asc': 'primary_release_date.asc',
+      'rating-desc': 'vote_average.desc',
+      'rating-asc': 'vote_average.asc'
+    };
+    return { genre: filterGenre, year: filterYear, rating: filterRating, sortBy: sortMapping[sortOption] };
   };
 
   const handleSearch = (e) => {
@@ -240,34 +192,7 @@ const Home = ({ onShowAuthModal }) => {
     setShowLoginPrompt(true);
   };
 
-  const getFilteredAndPaginatedMovies = () => {
-    let filtered = [...allMovies];
-    const hasFilters = filterGenre || filterYear || filterRating || sortOption !== 'default';
-    
-    if (hasFilters || isSearchMode) {
-      return {
-        paginatedMovies: isAuthenticated ? filtered : filtered.slice(0, 6),
-        totalCount: totalAvailablePages * MOVIES_PER_PAGE,
-        totalPages: totalAvailablePages
-      };
-    }
-
-    if (!isAuthenticated) {
-      return {
-        paginatedMovies: filtered.slice(0, 6),
-        totalCount: MAX_PAGES * MOVIES_PER_PAGE,
-        totalPages: MAX_PAGES
-      };
-    }
-    
-    return {
-      paginatedMovies: filtered,
-      totalCount: MAX_PAGES * MOVIES_PER_PAGE,
-      totalPages: MAX_PAGES
-    };
-  };
-
-  const { paginatedMovies: filteredMovies, totalCount, totalPages } = getFilteredAndPaginatedMovies();
+  const filteredMovies = isAuthenticated ? allMovies : allMovies.slice(0, 6);
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: currentYear - 1900 + 1 }, (_, i) => currentYear - i).map(String);
 
@@ -277,15 +202,14 @@ const Home = ({ onShowAuthModal }) => {
         <div 
           className="login-prompt-overlay" 
           onClick={() => setShowLoginPrompt(false)}
-          onKeyDown={(e) => e.key === 'Escape' && setShowLoginPrompt(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="login-prompt-title"
         >
           <div 
             className="login-prompt-modal" 
+            ref={loginPromptRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="login-prompt-title"
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
           >
             <button className="close-btn" onClick={() => setShowLoginPrompt(false)} aria-label="Close login prompt">×</button>
             <div className="prompt-content">
@@ -341,26 +265,21 @@ const Home = ({ onShowAuthModal }) => {
 
       <FilterPanel
         filterGenre={filterGenre}
-        setFilterGenre={setFilterGenre}
+        setFilterGenre={applyFilter(setFilterGenre)}
         filterYear={filterYear}
-        setFilterYear={setFilterYear}
+        setFilterYear={applyFilter(setFilterYear)}
         filterRating={filterRating}
-        setFilterRating={setFilterRating}
+        setFilterRating={applyFilter(setFilterRating)}
         sortOption={sortOption}
-        setSortOption={setSortOption}
+        setSortOption={applyFilter(setSortOption)}
         genres={genres}
         years={years}
         filterBarOpacity={filterBarOpacity}
         isAuthenticated={isAuthenticated}
-        onClearFilters={() => {
-          setFilterGenre('');
-          setFilterYear('');
-          setFilterRating('');
-          setSortOption('default');
-        }}
+        onClearFilters={clearFilters}
       />
 
-      {!searchQuery && !filterGenre && !filterYear && !filterRating && sortOption === 'default' && editorsChoiceMovies.length > 0 && (
+      {!searchQuery && !activeQuery && !hasFilters && editorsChoiceMovies.length > 0 && (
         <section className="editors-choice" aria-label="Editor's Choice Movies">
           <h2>Editor's Choice</h2>
           <div className="editors-choice-list" role="list" aria-label="Editor's Choice movie list">
@@ -385,7 +304,7 @@ const Home = ({ onShowAuthModal }) => {
       )}
 
       <div className="movies-section">
-        <h2>{searchQuery ? `Search Results for "${searchQuery}"` : 'Popular Movies'}</h2>
+        <h2>{activeQuery ? `Search Results for "${activeQuery}"` : hasFilters ? 'Filtered Movies' : 'Popular Movies'}</h2>
         
         {loading ? (
           <LoadingSpinner message="Loading movies..." />
@@ -405,8 +324,10 @@ const Home = ({ onShowAuthModal }) => {
             </div>
 
             {filteredMovies.length === 0 && (
-              <div className="no-results">
-                <p>No movies found. Try a different search or filter.</p>
+              <div className="no-results" role="status">
+                <p>{loadFailed
+                  ? 'Could not load movies. Check your connection and try again.'
+                  : 'No movies found. Try a different search or filter.'}</p>
               </div>
             )}
 
@@ -425,14 +346,14 @@ const Home = ({ onShowAuthModal }) => {
             <Pagination
               currentPage={currentPage}
               setCurrentPage={setCurrentPage}
-              totalPages={totalPages}
+              totalPages={totalAvailablePages}
             />
             
-            {isAuthenticated && totalCount > 0 && (filterGenre || filterYear || filterRating || sortOption !== 'default' || searchQuery) && (
+            {isAuthenticated && totalResults > 0 && (hasFilters || activeQuery) && (
               <div className="filtered-results-info">
                 <p>
-                  Showing {filteredMovies.length} of {totalCount} {totalCount === 1 ? 'result' : 'results'}
-                  {totalPages > 1 && ` (Page ${currentPage} of ${totalPages})`}
+                  Showing {filteredMovies.length} of {totalResults} {totalResults === 1 ? 'result' : 'results'}
+                  {totalAvailablePages > 1 && ` (Page ${currentPage} of ${totalAvailablePages})`}
                 </p>
               </div>
             )}

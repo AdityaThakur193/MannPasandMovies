@@ -1,14 +1,7 @@
-const jwt = require('jsonwebtoken');
 const { validationResult } = require('express-validator');
 const User = require('../models/User');
 const catchAsync = require('../middleware/catchAsync');
-
-// Helper to generate JWT Token
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: '30d'
-  });
-};
+const generateToken = require('../config/token');
 
 // @desc    Register new user
 // @route   POST /api/auth/register
@@ -42,7 +35,7 @@ exports.register = catchAsync(async (req, res) => {
   });
 
   // Generate token
-  const token = generateToken(user._id);
+  const token = generateToken(user);
 
   res.status(201).json({
     success: true,
@@ -82,8 +75,8 @@ exports.login = catchAsync(async (req, res) => {
     });
   }
 
-  // Check password
-  const isMatch = await user.comparePassword(password);
+  // Check password (Google-only accounts have none)
+  const isMatch = user.password && await user.comparePassword(password);
   if (!isMatch) {
     return res.status(401).json({
       success: false,
@@ -92,7 +85,7 @@ exports.login = catchAsync(async (req, res) => {
   }
 
   // Generate token
-  const token = generateToken(user._id);
+  const token = generateToken(user);
 
   res.json({
     success: true,

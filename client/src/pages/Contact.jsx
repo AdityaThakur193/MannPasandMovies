@@ -17,14 +17,14 @@ const Contact = () => (
       <section className="info-section">
         <h2>Get in Touch</h2>
         <div className="contact-methods">
-          <a href="mailto:contact@mannpasandmovies.com" className="contact-card">
+          <a href="mailto:adityath2305@gmail.com" className="contact-card">
             <Mail size={24} />
             <div>
               <strong>Email</strong>
-              <span>contact@mannpasandmovies.com</span>
+              <span>adityath2305@gmail.com</span>
             </div>
           </a>
-          <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="contact-card">
+          <a href="https://github.com/AdityaThakur193/MannPasandMovies/issues" target="_blank" rel="noopener noreferrer" className="contact-card">
             <Github size={24} />
             <div>
               <strong>GitHub</strong>

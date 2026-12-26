@@ -20,9 +20,13 @@ const userRoutes = require('./routes/users');
 const movieRoutes = require('./routes/movies');
 const reviewRoutes = require('./routes/reviews');
 const tmdbRoutes = require('./routes/tmdb');
+const errorHandler = require('./middleware/errorHandler');
 
 // Initialize express app
 const app = express();
+
+// Render puts a proxy in front of the app; without this every visitor shares one IP
+app.set('trust proxy', 1);
 
 // Initialize passport
 require('./config/passport');
@@ -64,7 +68,6 @@ function isValidMongoUri(uri) {
 if (!isValidMongoUri(mongoUri)) {
   console.error('❌ MongoDB Connection Error: MONGODB_URI is missing or has an invalid scheme.');
   console.error('💡 It must start with "mongodb://" or "mongodb+srv://".');
-  console.error('📌 Current value (trimmed):', typeof mongoUri === 'string' ? mongoUri.substring(0, 60) + (mongoUri.length > 60 ? '...' : '') : mongoUri);
   console.error('💡 Check your MONGODB_URI in server/.env file and restart the server.');
   process.exit(1);
 }
@@ -109,14 +112,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
-    success: false,
-    message: 'Something went wrong!',
-    error: process.env.NODE_ENV === 'development' ? err.message : undefined
-  });
-});
+app.use(errorHandler);
 
 // Start server
 const PORT = process.env.PORT || 5000;

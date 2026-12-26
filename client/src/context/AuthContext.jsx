@@ -20,61 +20,41 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const init = async () => {
-      const token = localStorage.getItem('token');
-      const savedUser = localStorage.getItem('user');
+      // Google login returns here with a token in the URL. Use it before anything else:
+      // an older, expired token would trigger a redirect and lose it.
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlToken = urlParams.get('token');
+      if (urlToken) {
+        localStorage.setItem('token', urlToken);
+        localStorage.removeItem('user');
+      }
+      if (urlParams.get('auth') === 'failed') {
+        console.error('Google authentication failed');
+      }
+      if (urlToken || urlParams.has('auth')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
 
+      const token = localStorage.getItem('token');
       let parsedUser = null;
-      if (savedUser) {
-        try {
-          parsedUser = JSON.parse(savedUser);
-          setUser(parsedUser);
-        } catch (error) {
-          console.error('Error parsing saved user:', error);
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-        }
+      try {
+        parsedUser = JSON.parse(localStorage.getItem('user') || 'null');
+        if (parsedUser) setUser(parsedUser);
+      } catch (error) {
+        console.error('Error parsing saved user:', error);
+        localStorage.removeItem('user');
       }
 
       // Refresh user data (to ensure createdAt and latest fields)
       if (token) {
         try {
           const me = await authService.getCurrentUser();
-          const payload = me.user || me;
-          const merged = { ...(parsedUser || {}), ...payload };
+          const merged = { ...(parsedUser || {}), ...(me.user || me) };
           setUser(merged);
           localStorage.setItem('user', JSON.stringify(merged));
         } catch (error) {
           console.error('Error fetching current user:', error);
         }
-      }
-
-      // Check for Google OAuth token in URL
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlToken = urlParams.get('token');
-      
-      if (urlToken) {
-        try {
-          // Save token
-          localStorage.setItem('token', urlToken);
-          
-          // Fetch user data
-          const me = await authService.getCurrentUser();
-          const payload = me.user || me;
-          setUser(payload);
-          localStorage.setItem('user', JSON.stringify(payload));
-          
-          // Clean URL
-          window.history.replaceState({}, document.title, window.location.pathname);
-        } catch (error) {
-          console.error('Error processing Google OAuth:', error);
-        }
-      }
-
-      // Check for auth failure
-      const authFailed = urlParams.get('auth');
-      if (authFailed === 'failed') {
-        console.error('Google authentication failed');
-        window.history.replaceState({}, document.title, window.location.pathname);
       }
 
       setLoading(false);

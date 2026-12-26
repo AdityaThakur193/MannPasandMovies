@@ -1,6 +1,7 @@
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const User = require('../models/User');
+const findOrCreateGoogleUser = require('./googleUser');
 
 // Construct full callback URL for production/development
 const getCallbackURL = () => {
@@ -27,40 +28,14 @@ if (process.env.NODE_ENV !== 'test' && process.env.GOOGLE_CLIENT_ID && process.e
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
-          // Check if user exists with this Google ID
-          let user = await User.findOne({ googleId: profile.id });
-
-          if (user) {
-            // User exists, return the user
-            return done(null, user);
-          }
-
-          // Check if user exists with this email
-          user = await User.findOne({ email: profile.emails[0].value });
-
-          if (user) {
-            // User exists with this email, link Google account
-            user.googleId = profile.id;
-            await user.save();
-            return done(null, user);
-          }
-
-          // Create new user
-          user = await User.create({
-            googleId: profile.id,
-          name: profile.displayName,
-          email: profile.emails[0].value,
-          avatar: profile.displayName.charAt(0).toUpperCase(),
-        });
-
-        done(null, user);
-      } catch (error) {
-        console.error('Google OAuth Error:', error);
-        done(error, null);
+          done(null, await findOrCreateGoogleUser(profile));
+        } catch (error) {
+          console.error('Google OAuth Error:', error);
+          done(error, null);
+        }
       }
-    }
-  )
-);
+    )
+  );
 }
 
 passport.serializeUser((user, done) => {

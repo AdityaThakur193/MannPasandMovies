@@ -33,6 +33,11 @@ const userSchema = new mongoose.Schema({
     },
     select: false
   },
+  // Raised to sign out every existing token (password change, Google link)
+  tokenVersion: {
+    type: Number,
+    default: 0
+  },
   googleId: {
     type: String,
     unique: true,
@@ -69,15 +74,14 @@ const userSchema = new mongoose.Schema({
 });
 
 // Hash password before saving
-userSchema.pre('save', async function(next) {
+userSchema.pre('save', async function() {
   // Skip password hashing if not modified or if user is OAuth user
   if (!this.isModified('password') || !this.password) {
-    return next();
+    return;
   }
   
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 // Compare password method

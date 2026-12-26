@@ -12,7 +12,7 @@ const MovieCard = ({ movie, onMovieClick, onShowLoginPrompt, genres = [], index 
   const movieData = {
     movieId: movie.id,
     title: movie.title,
-    posterPath: movie.poster_path,
+    poster: movie.poster_path,
   };
 
   const handleLike = async (e) => {
@@ -67,7 +67,7 @@ const MovieCard = ({ movie, onMovieClick, onShowLoginPrompt, genres = [], index 
       >
         <img
           className="movie-poster"
-          src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : 'https://via.placeholder.com/500x750?text=No+Poster'}
+          src={movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : '/placeholder.svg'}
           alt={`Movie poster: ${movie.title}${year !== 'N/A' ? ` (${year})` : ''}`}
           loading="lazy"
         />

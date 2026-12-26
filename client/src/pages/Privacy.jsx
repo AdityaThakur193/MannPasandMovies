@@ -47,8 +47,8 @@ const Privacy = () => (
         <h2>Your Rights</h2>
         <p>
           You can delete your account and all associated data at any time from your
-          profile settings. If you have questions, contact us at{' '}
-          <a href="mailto:contact@mannpasandmovies.com">contact@mannpasandmovies.com</a>.
+          profile page. If you have questions, contact us at{' '}
+          <a href="mailto:adityath2305@gmail.com">adityath2305@gmail.com</a>.
         </p>
       </section>
 

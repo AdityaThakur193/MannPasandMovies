@@ -1,25 +1,27 @@
 const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
-const rateLimit = require('express-rate-limit');
+const createLimiter = require('../middleware/rateLimit');
+const generateToken = require('../config/token');
 const auth = require('../middleware/auth');
 const passport = require('../config/passport');
 const authController = require('../controllers/authController');
 
-// Rate limiter for auth routes (prevent brute force) - disabled in test mode
-const authLimiter = process.env.NODE_ENV === 'test' 
-  ? (req, res, next) => next()  // No-op middleware for tests
-  : rateLimit({
+// Rate limiters for auth routes (prevent brute force) - disabled in test mode
+const createAuthLimiter = (options) => (process.env.NODE_ENV === 'test'
+  ? (req, res, next) => next()
+  : createLimiter({
       windowMs: 15 * 60 * 1000, // 15 minutes
       max: 5, // 5 attempts per window
-      message: 'Too many attempts, please try again later',
-      standardHeaders: true,
-      legacyHeaders: false,
-    });
+      message: 'Too many attempts. Please try again in 15 minutes.',
+      ...options
+    }));
+const registerLimiter = createAuthLimiter();
+const loginLimiter = createAuthLimiter({ skipSuccessfulRequests: true });
 
 // @route   POST /api/auth/register
-router.post('/register', authLimiter, [
-  body('name').trim().notEmpty().escape().withMessage('Name is required'),
+router.post('/register', registerLimiter, [
+  body('name').trim().notEmpty().withMessage('Name is required'),
   body('email').trim().isEmail().normalizeEmail().withMessage('Please provide a valid email'),
   body('password')
     .isLength({ min: 8 }).withMessage('Password must be at least 8 characters')
@@ -27,7 +29,7 @@ router.post('/register', authLimiter, [
 ], authController.register);
 
 // @route   POST /api/auth/login
-router.post('/login', authLimiter, [
+router.post('/login', loginLimiter, [
   body('email').isEmail().normalizeEmail().withMessage('Please provide a valid email'),
   body('password').notEmpty().withMessage('Password is required')
 ], authController.login);
@@ -81,10 +83,7 @@ router.get('/google/callback', (req, res, next) => {
 
     try {
       // Generate JWT token
-      const jwt = require('jsonwebtoken');
-      const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-        expiresIn: '30d'
-      });
+      const token = generateToken(user);
 
       // Redirect to frontend with token
       return res.redirect(`${redirectBase}${separator}token=${token}`);

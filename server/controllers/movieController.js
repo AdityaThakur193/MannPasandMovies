@@ -1,6 +1,17 @@
 const User = require('../models/User');
 const catchAsync = require('../middleware/catchAsync');
 
+// Adds the movie only if its movieId is not in the list yet, in one atomic update.
+// $addToSet cannot do this: every entry gets its own _id and addedAt, so none are equal.
+const addMovie = async (userId, field, movie) => {
+  await User.updateOne(
+    { _id: userId, [`${field}.movieId`]: { $ne: movie.movieId } },
+    { $push: { [field]: movie } },
+    { runValidators: true }
+  );
+  return User.findById(userId);
+};
+
 // @desc    Get user's liked movies
 // @route   GET /api/movies/liked
 // @access  Private
@@ -25,15 +36,7 @@ exports.getLikedMovies = catchAsync(async (req, res) => {
 exports.likeMovie = catchAsync(async (req, res) => {
   const { movieId, title, poster } = req.body;
 
-  const user = await User.findByIdAndUpdate(
-    req.user.id,
-    { 
-      $addToSet: { 
-        likedMovies: { movieId, title, poster } 
-      } 
-    },
-    { new: true, runValidators: true }
-  );
+  const user = await addMovie(req.user.id, 'likedMovies', { movieId, title, poster });
 
   if (!user) {
     return res.status(404).json({
@@ -103,15 +106,7 @@ exports.getWatchlist = catchAsync(async (req, res) => {
 exports.addToWatchlist = catchAsync(async (req, res) => {
   const { movieId, title, poster } = req.body;
 
-  const user = await User.findByIdAndUpdate(
-    req.user.id,
-    { 
-      $addToSet: { 
-        watchlist: { movieId, title, poster } 
-      } 
-    },
-    { new: true, runValidators: true }
-  );
+  const user = await addMovie(req.user.id, 'watchlist', { movieId, title, poster });
 
   if (!user) {
     return res.status(404).json({

@@ -9,11 +9,11 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "install-all": "npm install && cd client && npm install && cd ../server && npm install",
     "build": "cd client && npm run build",
-    "test": "cd server && npm test && cd ../client && npm test"
+    "test": "cd server && npm test && cd ../client && npm test -- --run"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/AdityaThakur193/ManPasandMovies-MERN.git"
+    "url": "https://github.com/AdityaThakur193/MannPasandMovies.git"
   },
   "keywords": [
     "react",
@@ -31,9 +31,9 @@
   "author": "Aditya Thakur <adityath2305@gmail.com> (https://adityathakur.me/)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/AdityaThakur193/ManPasandMovies-MERN/issues"
+    "url": "https://github.com/AdityaThakur193/MannPasandMovies/issues"
   },
-  "homepage": "https://github.com/AdityaThakur193/ManPasandMovies-MERN#readme",
+  "homepage": "https://github.com/AdityaThakur193/MannPasandMovies#readme",
   "devDependencies": {
     "concurrently": "^8.2.2"
   }

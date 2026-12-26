@@ -262,6 +262,11 @@
   cursor: not-allowed;
 }
 
+.btn-danger {
+  background: #b3423e;
+  color: #fff;
+}
+
 .btn-secondary {
   background: transparent;
 }
@@ -436,21 +441,6 @@
 
 /* Edit Review Form */
 .review-edit-form { width: 100%; }
-
-.review-rating-edit {
-  display: flex;
-  gap: 0.2rem;
-}
-
-.review-rating-edit svg {
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.review-rating-edit .filled {
-  fill: var(--primary);
-  stroke: var(--primary);
-}
 
 .review-textarea {
   width: 100%;

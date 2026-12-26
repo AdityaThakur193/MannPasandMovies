@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { X, Clapperboard, Hand } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../hooks/useDialog';
 import '../styles/AuthModal.css';
 
 const AuthModal = ({ mode, onClose, onSwitchMode }) => {
   const { login, register, googleLogin } = useAuth();
+  const dialogRef = useDialog(onClose);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -98,7 +100,7 @@ const AuthModal = ({ mode, onClose, onSwitchMode }) => {
 
   return (
     <div className="modal-overlay" onClick={onClose} style={{ display: 'flex' }}>
-      <div className="auth-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div className="auth-modal" ref={dialogRef} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
         <button className="close-modal-btn" onClick={onClose} aria-label="Close">
           <X size={18} strokeWidth={2.4} aria-hidden="true" />
         </button>
@@ -110,7 +112,7 @@ const AuthModal = ({ mode, onClose, onSwitchMode }) => {
             </h2>
             <p className="auth-subtitle">Sign in to sync your data across devices</p>
             
-            {error && <div className="error-message">{error}</div>}
+            {error && <div className="error-message" role="alert">{error}</div>}
             
             <form onSubmit={handleSubmit}>
               <div className="form-group">
@@ -170,7 +172,7 @@ const AuthModal = ({ mode, onClose, onSwitchMode }) => {
             </h2>
             <p className="auth-subtitle">Join MannPasandMovies community</p>
             
-            {error && <div className="error-message">{error}</div>}
+            {error && <div className="error-message" role="alert">{error}</div>}
             
             <div className="auth-grid">
               <div className="auth-panel form-panel">
