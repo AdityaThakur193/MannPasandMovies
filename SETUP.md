@@ -18,7 +18,7 @@ This guide walks you through setting up MongoDB Atlas, acquiring your TMDB API c
 
 ## 1. Prerequisites
 
-- **Node.js**: v16.x or higher (v18.x / v20.x LTS recommended)
+- **Node.js**: 22.12 or newer
 - **npm**: v8.x or higher
 - **Git**
 - A free account on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
@@ -66,8 +66,8 @@ This guide walks you through setting up MongoDB Atlas, acquiring your TMDB API c
 
 Clone the repository and install all dependencies:
 ```bash
-git clone https://github.com/AdityaThakur193/ManPasandMovies-MERN.git
-cd ManPasandMovies-MERN
+git clone https://github.com/AdityaThakur193/MannPasandMovies.git
+cd MannPasandMovies
 npm run install-all
 ```
 
@@ -76,7 +76,7 @@ Create `server/.env` and paste your credentials:
 ```env
 PORT=5001
 MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/mannpasandmovies?retryWrites=true&w=majority
-JWT_SECRET=generate_a_random_32_character_secret_key_here_12345
+JWT_SECRET=replace_me
 JWT_EXPIRATION=30d
 TMDB_API_KEY=your_tmdb_api_key_here
 TMDB_BASE_URL=https://api.themoviedb.org/3
@@ -94,8 +94,6 @@ SERVER_URL=http://localhost:5001
 Create `client/.env`:
 ```env
 VITE_API_URL=http://localhost:5001/api
-VITE_TMDB_API_KEY=your_tmdb_api_key_here
-VITE_TMDB_BASE_URL=https://api.themoviedb.org/3
 VITE_TMDB_IMAGE_BASE=https://image.tmdb.org/t/p/w500
 ```
 
@@ -122,13 +120,13 @@ npm run dev
 ## 7. Running Tests
 
 ```bash
-# Backend Jest & Supertest Suite (36 tests)
+# Backend Jest & Supertest Suite
 cd server
 npm test
 
-# Frontend Vitest Suite (41 tests)
+# Frontend Vitest Suite
 cd ../client
-npm test
+npm test -- --run
 ```
 
 ---
@@ -137,8 +135,9 @@ npm test
 
 ### Frontend (Vercel / Netlify)
 - **Build Command:** `npm run build`
-- **Output Directory:** `client/dist`
-- **Environment Variables:** `VITE_API_URL`, `VITE_TMDB_API_KEY`
+- **Root Directory:** `client` (its `vercel.json` makes direct links such as `/about` work)
+- **Output Directory:** `dist`
+- **Environment Variables:** `VITE_API_URL`
 
 ### Backend (Render / Railway / AWS)
 - **Root Directory:** `server`

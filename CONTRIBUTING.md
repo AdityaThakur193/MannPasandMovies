@@ -26,8 +26,8 @@ We are committed to providing a welcoming, inclusive, and harassment-free enviro
 
 ### 1. Fork & Clone
 ```bash
-git clone https://github.com/AdityaThakur193/ManPasandMovies-MERN.git
-cd ManPasandMovies-MERN
+git clone https://github.com/AdityaThakur193/MannPasandMovies.git
+cd MannPasandMovies
 ```
 
 ### 2. Install All Dependencies
@@ -98,7 +98,7 @@ We enforce the [Conventional Commits](https://www.conventionalcommits.org/) spec
 
 ## 🧪 Testing & Quality Assurance
 
-Before submitting any code, verify that all **77 automated tests** across both backend and frontend suites pass cleanly:
+Before submitting any code, verify that all automated tests across both backend and frontend suites pass cleanly:
 
 ```bash
 # 1. Run Backend Unit & Integration Tests (Jest)
@@ -107,7 +107,7 @@ npm test
 
 # 2. Run Frontend Component & Service Tests (Vitest)
 cd ../client
-npm test
+npm test -- --run
 ```
 
 Ensure:
@@ -132,7 +132,7 @@ Before opening your Pull Request, double-check that you have:
 
 ## 💬 Community & Support
 
-- **Bug Reports & Features:** Open an issue on our [GitHub Issue Tracker](https://github.com/AdityaThakur193/ManPasandMovies-MERN/issues).
+- **Bug Reports & Features:** Open an issue on our [GitHub Issue Tracker](https://github.com/AdityaThakur193/MannPasandMovies/issues).
 - **Maintainer:** [Aditya Thakur](https://github.com/AdityaThakur193)
 - **LinkedIn:** [in/aditya-thakur193](https://www.linkedin.com/in/aditya-thakur193/)
 - **Portfolio:** [adityathakur.me](https://adityathakur.me/)
