@@ -8,11 +8,14 @@
   **[Live site](https://mann-pasand-movies.vercel.app)** · **[Setup guide](./SETUP.md)** · **[Contributing](./CONTRIBUTING.md)** · **[Report a bug](https://github.com/AdityaThakur193/MannPasandMovies/issues)**
 </div>
 
----
+<a href="./docs/media/demo.mp4"><img src="./docs/media/demo.webp" alt="A 15-second film of the app: searching for a movie, saving it, rating it and seeing where to watch it" width="100%" /></a>
+
+<p align="center">
+  <a href="./docs/media/reel.mp4"><img src="./docs/media/reel.webp" alt="A short vertical reel of the app" width="280" /></a><br />
+  <sub>Click the film for the full-size video, or the reel to hear it with sound.</sub>
+</p>
 
 MannPasandMovies (मनपसंद, "favourite") is a full-stack MERN app: a React front end, an Express API and a MongoDB database. Movie data comes from [The Movie Database (TMDB)](https://www.themoviedb.org/).
-
-![Home page with search, filters and Editor's Choice](./client/public/preview-home.png)
 
 ## What it does
 
@@ -30,13 +33,11 @@ MannPasandMovies (मनपसंद, "favourite") is a full-stack MERN app: a R
 
 The site has dark and light themes, and works on phones.
 
-| Movie details | Reviews and where to watch |
-| :---: | :---: |
-| ![Movie details](./client/public/preview-details.png) | ![Reviews and where to watch](./client/public/preview-reviews.png) |
+| Movie page | Where to watch | Watchlist | Your stats |
+| :---: | :---: | :---: | :---: |
+| ![Movie page with like and watchlist buttons](./docs/media/screen-movie.webp) | ![Where to stream, rent or buy a movie in India](./docs/media/screen-where-to-watch.webp) | ![Watchlist with eight movies](./docs/media/screen-watchlist.webp) | ![Stats: 18 likes, 8 saved, 9 reviews, 4.4 average](./docs/media/screen-stats.webp) |
 
-| Watchlist | Stats |
-| :---: | :---: |
-| ![Watchlist](./client/public/preview-watchlist.png) | ![Stats](./client/public/preview-stats.png) |
+The person in the film and screenshots, Mira, is made up, and so are the other reviewers. The app and the movie data are real.
 
 ## Built with
 
@@ -136,6 +137,7 @@ MannPasandMovies/
 │   │   ├── tests/
 │   │   └── utils/       Country lookup and photo resizing
 │   └── vercel.json      Makes direct links work on Vercel
+├── docs/media/          Film, reel and screenshots used in this README
 ├── server/              Express API
 │   ├── config/          Settings check, tokens and Google login
 │   ├── controllers/     What each request does
@@ -172,6 +174,7 @@ All addresses start with `/api`. 🔒 means you must be logged in.
 
 - There is no email verification or "forgot password" yet.
 - Recommendations use TMDB's similar movies for your 5 newest likes, not a model of your taste.
+- Recommendations are ranked by rating alone, so little-known films with only a few votes can come first.
 - "Where to Watch" guesses your country from your browser's time zone and language.
 - Rating, title and year sorting leave out films with very few votes, because TMDB lists many unknown entries.
 
@@ -179,4 +182,4 @@ All addresses start with `/api`. 🔒 means you must be logged in.
 
 [MIT](./LICENSE) © 2026 Aditya Thakur · [GitHub](https://github.com/AdityaThakur193) · [LinkedIn](https://www.linkedin.com/in/aditya-thakur193/) · [Portfolio](https://adityathakur.me/)
 
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data comes from [JustWatch](https://www.justwatch.com/). Movie posters and streaming logos belong to their owners.
